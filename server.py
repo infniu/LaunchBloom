@@ -414,6 +414,7 @@ def save_settings(data):
 
 # ---- 首启联网补全描述：只自动跑一次（标记文件），之后不再联网 ----
 FIRST_ENRICH_MARKER = os.path.join(DATA, 'first_enrich_done')
+FIRST_ENRICH_DECLINED = os.path.join(DATA, 'first_enrich_declined')
 _firstenrich = {'status': 'idle', 'needed': False, 'added': 0, 'error': ''}
 _fe_lock = threading.Lock()
 
@@ -432,6 +433,7 @@ def first_enrich_status():
     with _fe_lock:
         st = dict(_firstenrich)
         st['needed'] = (not os.path.exists(FIRST_ENRICH_MARKER)
+                        and not os.path.exists(FIRST_ENRICH_DECLINED)
                         and load_settings().get('enrichDescriptions', True)
                         and _apps_without_desc() > 0)
         return st
@@ -441,7 +443,7 @@ def start_first_enrich():
     with _fe_lock:
         if _firstenrich['status'] == 'running':
             return dict(_firstenrich)
-        if os.path.exists(FIRST_ENRICH_MARKER):
+        if os.path.exists(FIRST_ENRICH_MARKER) or os.path.exists(FIRST_ENRICH_DECLINED):
             _firstenrich.update(status='done', needed=False)
             return dict(_firstenrich)
         _firstenrich.update(status='running', needed=True, added=0, error='')
@@ -458,10 +460,13 @@ def start_first_enrich():
             err = str(e)[-200:]
         with _fe_lock:
             _firstenrich.update(status='done', needed=False, added=added, error=err)
-        try:
-            open(FIRST_ENRICH_MARKER, 'w').close()
-        except Exception:
-            pass
+        # 仅在确认成功（无异常且确实补到描述）时写标记；
+        # 失败或离线不写，下次启动还可以再次询问/重试
+        if not err and (added > 0 or _apps_without_desc() == 0):
+            try:
+                open(FIRST_ENRICH_MARKER, 'w').close()
+            except Exception:
+                pass
 
     threading.Thread(target=work, daemon=True).start()
     return dict(_firstenrich)
@@ -678,7 +683,16 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if p == '/api/firstenrich':
-            self.send_json({'ok': True, **start_first_enrich()})
+            if data.get('decline'):
+                try:
+                    open(FIRST_ENRICH_DECLINED, 'w').close()
+                except Exception:
+                    pass
+                with _fe_lock:
+                    _firstenrich.update(status='done', needed=False)
+            else:
+                start_first_enrich()
+            self.send_json({'ok': True, **first_enrich_status()})
         elif p == '/api/launch':
             target = data.get('path', '')
             # 白名单：只允许启动清单内已扫描到的应用

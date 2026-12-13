@@ -255,10 +255,10 @@ input[type=number]{width:70px;border:1px solid var(--bd);border-radius:7px;backg
 <div class="mact"><button class="btn" id="pcancel">取消</button><button class="btn pri" id="psave">保存</button></div>
 </div></div>
 
-<div class="modal" id="femodal"><div class="mbox" style="width:min(400px,88vw);text-align:center">
-<h3>正在联网补全应用描述</h3>
-<div class="sub" id="feText">首次启动检测到部分应用缺少功能备注，正在联网补全（Homebrew / App Store / GitHub / 官网），约需几十秒…</div>
-<div class="mact"><button class="btn" id="feclose">后台继续，先关闭</button></div>
+<div class="modal" id="femodal"><div class="mbox" style="width:min(430px,88vw);text-align:center">
+<h3 id="feTitle">联网补全应用描述？</h3>
+<div class="sub" id="feText">检测到部分应用缺少功能说明。可以联网查询（Homebrew / App Store / GitHub / 应用官网）自动补全，约需几十秒；应用名称会发送给这些服务用于查询。也可以跳过，之后随时点「↻ 刷新应用」手动补全。</div>
+<div class="mact"><button class="btn" id="fedecline">暂不联网</button><button class="btn pri" id="fego">立即补全</button></div>
 </div></div>
 
 <div class="modal" id="setmodal"><div class="mbox" style="width:min(560px,92vw)">
@@ -307,9 +307,11 @@ let fePollTimer=null;
 function maybeFirstEnrich(){
   api('/api/firstenrich').then(st=>{
     if(!st||!st.ok||!st.needed) return;
-    api('/api/firstenrich',{start:1}).catch(()=>{});
+    $('#feTitle').textContent='联网补全应用描述？';
+    $('#feText').textContent='检测到部分应用缺少功能说明。可以联网查询（Homebrew / App Store / GitHub / 应用官网）自动补全，约需几十秒；应用名称会发送给这些服务用于查询。也可以跳过，之后随时点「↻ 刷新应用」手动补全。';
+    $('#fego').style.display='';
+    $('#fedecline').textContent='暂不联网';
     $('#femodal').classList.add('on');
-    pollFirstEnrich();
   }).catch(()=>{});
 }
 function pollFirstEnrich(){
@@ -327,7 +329,19 @@ function pollFirstEnrich(){
     }).catch(()=>{});
   },2000);
 }
-$('#feclose').onclick=()=>$('#femodal').classList.remove('on');
+$('#fego').onclick=()=>{
+  api('/api/firstenrich',{start:1}).catch(()=>{});
+  $('#feTitle').textContent='正在联网补全应用描述…';
+  $('#feText').textContent='正在查询（Homebrew / App Store / GitHub / 应用官网），约需几十秒，完成后自动关闭。';
+  $('#fego').style.display='none';
+  $('#fedecline').textContent='后台继续，先关闭';
+  pollFirstEnrich();
+};
+$('#fedecline').onclick=()=>{
+  const running=$('#fego').style.display==='none';
+  $('#femodal').classList.remove('on');
+  if(!running) api('/api/firstenrich',{decline:1}).catch(()=>{}); // 同意前点"暂不"才写拒绝标记
+};
 // 鼠标进入 logo 立即取消拖拽态，四击手势不被窗口拖拽吞掉
 $('#brandlogo').addEventListener('mouseenter',()=>{try{window.webkit.messageHandlers.launchpad.postMessage('drag:0')}catch(_){}}); // 补全后台继续，完成时 toast
 
@@ -344,8 +358,13 @@ function showTipFor(el,x,y){
   hideTip();tipCur=el;
   tipTimer=setTimeout(()=>{
     const t=document.createElement('div');t.className='jtip';
+    // 用 textContent 构建，杜绝应用名/用途中恶意 HTML 的 XSS（dataset 读取会把实体还原成原文）
     const lines=txt.split('\n');
-    t.innerHTML='<b>'+lines[0]+'</b>'+lines.slice(1).join('<br>');
+    const b=document.createElement('b');b.textContent=lines[0];t.appendChild(b);
+    lines.slice(1).forEach((ln,i)=>{
+      if(i)t.appendChild(document.createElement('br'));
+      t.appendChild(document.createTextNode(ln));
+    });
     document.body.appendChild(t);tipEl=t;moveTip(x,y);
     requestAnimationFrame(()=>t.classList.add('show'));
   },220);

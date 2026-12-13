@@ -127,6 +127,11 @@ cp "$SRC/index.html" "$SRC/server.py" "$SRC/build_meta.py" \
    "$SRC/enrich_desc.py" "$SRC/catalog.json" "$SRC/cats.json" \
    "$SRC/applogo.png" "$SRC/AppIcon.icns" "$RES/"
 
+# 统一权限：资源 0644（多用户可读），可执行文件 0755
+find "$APP" -type d -exec chmod 755 {} +
+find "$APP" -type f -exec chmod 644 {} +
+chmod 755 "$APP/Contents/MacOS/launchbloom"
+
 cat > "$RES/config.json" <<EOF
 {
   "version": "$(json_escape "$VERSION")",
