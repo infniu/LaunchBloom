@@ -193,6 +193,13 @@ html[data-theme="dark"]{color-scheme:dark}
 html[data-theme="dark"]:root{--bg:rgba(28,28,30,.92);--panel:rgba(44,44,46,.76);--panel2:rgba(58,58,60,.86);--tx:#f5f5f7;--mu:#98989d;--bd:rgba(255,255,255,.10);--bd2:rgba(255,255,255,.20);--ac:#0a84ff;--header:rgba(28,28,30,.72)}
 /* 设置面板 */
 .setbody{display:grid;gap:16px;max-height:62vh;overflow:auto;padding-right:4px}
+.setbox{width:min(700px,94vw);padding:0;display:flex;align-items:stretch;overflow:hidden}
+.setnav{width:150px;flex-shrink:0;border-right:1px solid var(--bd);padding:16px 10px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.setnav button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:9px 12px;font-size:13.5px;border:none;background:transparent;color:var(--tx);border-radius:10px;cursor:pointer;font-family:inherit}
+.setnav button.on{background:var(--ac);color:#fff;font-weight:600}
+.setnav button:not(.on):hover{background:var(--panel)}
+.setmain{flex:1;min-width:0;padding:23px 23px 18px}
+.setmain .setbody{max-height:56vh}
 .setsec{border:1px solid var(--bd);border-radius:12px;padding:13px 15px;background:var(--panel)}
 .setsec h4{margin:0 0 11px;font-size:13px;color:var(--mu);font-weight:600;letter-spacing:.4px}
 .setrow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:9px 0}
@@ -261,10 +268,13 @@ input[type=number]{width:70px;border:1px solid var(--bd);border-radius:7px;backg
 <div class="mact"><button class="btn" id="fedecline">暂不联网</button><button class="btn pri" id="fego">立即补全</button></div>
 </div></div>
 
-<div class="modal" id="setmodal"><div class="mbox" style="width:min(560px,92vw)">
+<div class="modal" id="setmodal"><div class="mbox setbox">
+<div class="setnav" id="setnav"></div>
+<div class="setmain">
 <h3 id="settitle">设置</h3>
 <div class="setbody" id="setbody"></div>
 <div class="mact"><button class="btn" id="setcancel">关闭</button><button class="btn pri" id="setsave">保存设置</button></div>
+</div>
 </div></div>
 
 <script>
@@ -511,51 +521,66 @@ function toggle(on,attr){
 function setRow(label,control,desc){
   return `<div class="setrow"><div><div class="k">${label}</div>${desc?`<div class="desc">${desc}</div>`:''}</div>${control}</div>`;
 }
+// 设置选项卡：外观 / 快捷键 / 功能 / 关于（记住上次停留页）
+const SET_TABS=[['appearance','🎨','外观'],['hotkey','⌨️','快捷键'],['features','⚙️','功能'],['about','ℹ️','关于']];
+let settingsTab=localStorage.getItem('lp-settab')||'appearance';
 function renderSettings(){
   const s=settingsDraft||settings;
   if(!s)return;
-  $('#setbody').innerHTML=`
-  <div class="setsec"><h4>外观</h4>
-    ${setRow('主题模式',seg([['auto','跟随系统'],['light','浅色'],['dark','深色']],s.theme,'theme'),'手动切换后不再跟随系统')}
-    ${setRow('强调色',`<input type="color" data-attr="accent" value="${esc(s.accent||'#0071e3')}">`,'按钮、链接、开关的颜色')}
-    ${setRow('字体颜色',`<input type="color" data-attr="fontColor" value="${esc(s.fontColor||'#000000')}">${s.fontColor?' <button type="button" class="btn" data-clear="fontColor" style="padding:3px 8px">跟随主题</button>':''}`,'自定义文字颜色；留空跟随主题')}
-    ${setRow('字号',`<input type="number" data-attr="fontSize" min="11" max="20" value="${s.fontSize||14}">`,'整体界面字号（px）')}
-  </div>
-  <div class="setsec"><h4>热区快捷键</h4>
-    ${setRow('修饰键',seg(HOTKEY_MODS,(s.hotkeyModifiers||[])[0]||'shift','hotkeyMods'),'按住该键并把鼠标移到屏幕角落唤出面板')}
-    ${setRow('触发角落',seg(CORNERS,s.hotkeyCorner||'top-left','hotkeyCorner'),'四角任选；避开系统触发角')}
-    ${setRow('启用热区',toggle(s.hotkeyEnabled,'hotkeyEnabled'),'关闭后只能用全局快捷键 / Dock 图标唤出')}
-  </div>
-  <div class="setsec"><h4>全局快捷键</h4>
-    ${setRow('启用全局快捷键',toggle(s.globalHotkeyEnabled,'globalHotkeyEnabled'),'任何 App 前台下按快捷键都能唤出 / 隐藏面板')}
-    ${setRow('修饰键（可多选）','<div class="segbtn" data-gwrap>'+[['command','⌘ Command'],['shift','⇧ Shift'],['control','⌃ Control'],['option','⌥ Option']].map(([v,l])=>`<button type="button" data-gmod="${v}" class="${(s.globalModifiers||[]).includes(v)?'on':''}">${l}</button>`).join('')+'</div>','点击切换选中；⚠︎ 避免浏览器占用的组合（如 ⌘L 是地址栏）')}
-    ${setRow('主键',`<select data-attr="globalKey" style="padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--tx)">${['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z','0','1','2','3','4','5','6','7','8','9',' ','f1','f2','f3','f4','f5','f6','f7','f8','f9','f10','f11','f12','return','tab'].map(k=>`<option value="${k}" ${s.globalKey===k?'selected':''}>${k===' '?'Space':k.toUpperCase()}</option>`).join('')}</select>`,'与上面勾选的修饰键组合使用')}
-  </div>
-  <div class="setsec"><h4>功能开关</h4>
-    ${setRow('自动扫描新应用',toggle(s.autoRescan,'autoRescan'),'安装/卸载应用后自动刷新清单（FSEvents）')}
-    ${setRow('联网补全用途',toggle(s.enrichDescriptions!==false,'enrichDescriptions'),'完整刷新时把缺少用途的应用名发送给 Homebrew / Apple / GitHub 查询；关闭后纯本地')}
-    ${setRow('图标走马灯',toggle(s.marquee,'marquee'),'分组内图标过多时滚动显示')}
-    ${setRow('使用频率标记',toggle(s.frequencyColor,'frequencyColor'),'按真实启动频次显示颜色标记')}
-    ${setRow('隐藏分组',toggle(s.secretGroup,'secretGroup'),'连点顶部 logo 4 次解锁的私密分组')}
-    ${setRow('按钮只显示图标',toggle(s.btnIconsOnly,'btnIconsOnly'),'刷新 / 调整分组 / 新建分组仅显示图标；窗口太窄时也会自动切换')}
-  </div>
-  <div class="setsec"><h4>关于</h4>
-    <div class="aboutlogo">🚀</div>
-    <div class="aboutmeta">
-      <div style="font-size:15px;font-weight:600;color:var(--tx)">发射台 · LaunchBloom</div>
-      <div>版本 ${esc(aboutInfo?.version||'?')} · 本地运行，数据不出本机</div>
-      <div><a href="${esc(safeHttpsUrl(aboutInfo?.repo))}" target="_blank">GitHub 仓库</a> ·
-           <a href="#" id="checkUpdate">检查更新</a></div>
-      <div id="updateResult" style="margin-top:6px"></div>
+  if(!SET_TABS.some(t=>t[0]===settingsTab))settingsTab='appearance';
+  $('#setnav').innerHTML=SET_TABS.map(([id,ic,name])=>
+    `<button type="button" data-tab="${id}" class="${id===settingsTab?'on':''}"><span style="font-size:16px;width:20px;text-align:center">${ic}</span>${name}</button>`).join('');
+  $('#setnav').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    settingsTab=b.dataset.tab;localStorage.setItem('lp-settab',settingsTab);renderSettings();
+  });
+  const secs={
+    appearance:`
+    <div class="setsec"><h4>外观</h4>
+      ${setRow('主题模式',seg([['auto','跟随系统'],['light','浅色'],['dark','深色']],s.theme,'theme'),'手动切换后不再跟随系统')}
+      ${setRow('强调色',`<input type="color" data-attr="accent" value="${esc(s.accent||'#0071e3')}">`,'按钮、链接、开关的颜色')}
+      ${setRow('字体颜色',`<input type="color" data-attr="fontColor" value="${esc(s.fontColor||'#000000')}">${s.fontColor?' <button type="button" class="btn" data-clear="fontColor" style="padding:3px 8px">跟随主题</button>':''}`,'自定义文字颜色；留空跟随主题')}
+      ${setRow('字号',`<input type="number" data-attr="fontSize" min="11" max="20" value="${s.fontSize||14}">`,'整体界面字号（px）')}
+    </div>`,
+    hotkey:`
+    <div class="setsec"><h4>热区快捷键</h4>
+      ${setRow('修饰键',seg(HOTKEY_MODS,(s.hotkeyModifiers||[])[0]||'shift','hotkeyMods'),'按住该键并把鼠标移到屏幕角落唤出面板')}
+      ${setRow('触发角落',seg(CORNERS,s.hotkeyCorner||'top-left','hotkeyCorner'),'四角任选；避开系统触发角')}
+      ${setRow('启用热区',toggle(s.hotkeyEnabled,'hotkeyEnabled'),'关闭后只能用全局快捷键 / Dock 图标唤出')}
     </div>
-  </div>
-  <div class="setsec"><h4>支持</h4>
-    <div class="donatebox">
-        <div class="coffee">⭐ ☕</div>
-        <p>如果这个项目帮到了你，欢迎在 <a href="${esc(safeHttpsUrl(aboutInfo?.repo))}" target="_blank">GitHub</a> 上给颗 Star 并介绍给身边的朋友，如果能请作者喝杯咖啡更好了</p>
-        <a class="btn pri" href="${esc(safeHttpsUrl(aboutInfo?.donate))}" target="_blank" style="text-decoration:none;display:inline-block;margin-top:10px">去爱发电打赏</a>
+    <div class="setsec"><h4>全局快捷键</h4>
+      ${setRow('启用全局快捷键',toggle(s.globalHotkeyEnabled,'globalHotkeyEnabled'),'任何 App 前台下按快捷键都能唤出 / 隐藏面板')}
+      ${setRow('修饰键（可多选）','<div class="segbtn" data-gwrap>'+[['command','⌘ Command'],['shift','⇧ Shift'],['control','⌃ Control'],['option','⌥ Option']].map(([v,l])=>`<button type="button" data-gmod="${v}" class="${(s.globalModifiers||[]).includes(v)?'on':''}">${l}</button>`).join('')+'</div>','点击切换选中；⚠︎ 避免浏览器占用的组合（如 ⌘L 是地址栏）')}
+      ${setRow('主键',`<select data-attr="globalKey" style="padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--tx)">${['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z','0','1','2','3','4','5','6','7','8','9',' ','f1','f2','f3','f4','f5','f6','f7','f8','f9','f10','f11','f12','return','tab'].map(k=>`<option value="${k}" ${s.globalKey===k?'selected':''}>${k===' '?'Space':k.toUpperCase()}</option>`).join('')}</select>`,'与上面勾选的修饰键组合使用')}
+    </div>`,
+    features:`
+    <div class="setsec"><h4>功能开关</h4>
+      ${setRow('自动扫描新应用',toggle(s.autoRescan,'autoRescan'),'安装/卸载应用后自动刷新清单（FSEvents）')}
+      ${setRow('联网补全用途',toggle(s.enrichDescriptions!==false,'enrichDescriptions'),'完整刷新时把缺少用途的应用名发送给 Homebrew / Apple / GitHub 查询；关闭后纯本地')}
+      ${setRow('图标走马灯',toggle(s.marquee,'marquee'),'分组内图标过多时滚动显示')}
+      ${setRow('使用频率标记',toggle(s.frequencyColor,'frequencyColor'),'按真实启动频次显示颜色标记')}
+      ${setRow('隐藏分组',toggle(s.secretGroup,'secretGroup'),'连点顶部 logo 4 次解锁的私密分组')}
+      ${setRow('按钮只显示图标',toggle(s.btnIconsOnly,'btnIconsOnly'),'刷新 / 调整分组 / 新建分组仅显示图标；窗口太窄时也会自动切换')}
+    </div>`,
+    about:`
+    <div class="setsec"><h4>关于</h4>
+      <div class="aboutlogo">🚀</div>
+      <div class="aboutmeta">
+        <div style="font-size:15px;font-weight:600;color:var(--tx)">发射台 · LaunchBloom</div>
+        <div>版本 ${esc(aboutInfo?.version||'?')} · 本地运行，数据不出本机</div>
+        <div><a href="${esc(safeHttpsUrl(aboutInfo?.repo))}" target="_blank">GitHub 仓库</a> ·
+             <a href="#" id="checkUpdate">检查更新</a></div>
+        <div id="updateResult" style="margin-top:6px"></div>
+      </div>
     </div>
-  </div>`;
+    <div class="setsec"><h4>支持</h4>
+      <div class="donatebox">
+          <div class="coffee">⭐ ☕</div>
+          <p>如果这个项目帮到了你，欢迎在 <a href="${esc(safeHttpsUrl(aboutInfo?.repo))}" target="_blank">GitHub</a> 上给颗 Star 并介绍给身边的朋友，如果能请作者喝杯咖啡更好了</p>
+          <a class="btn pri" href="${esc(safeHttpsUrl(aboutInfo?.donate))}" target="_blank" style="text-decoration:none;display:inline-block;margin-top:10px">去爱发电打赏</a>
+      </div>
+    </div>`
+  };
+  $('#setbody').innerHTML=secs[settingsTab];
   bindSettings();
 }
 // WKWebView 不处理 target=_blank：所有外链转交系统默认浏览器
