@@ -199,7 +199,7 @@ html[data-theme="dark"]:root{--bg:rgba(28,28,30,.92);--panel:rgba(44,44,46,.76);
 .setnav button.on{background:var(--ac);color:#fff;font-weight:600}
 .setnav button:not(.on):hover{background:var(--panel)}
 .setmain{flex:1;min-width:0;padding:23px 23px 18px}
-.setmain .setbody{max-height:56vh}
+.setmain .setbody{max-height:calc(100vh - 200px)}
 .setsec{border:1px solid var(--bd);border-radius:12px;padding:13px 15px;background:var(--panel)}
 .setsec h4{margin:0 0 11px;font-size:13px;color:var(--mu);font-weight:600;letter-spacing:.4px}
 .setrow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:9px 0}
@@ -501,7 +501,7 @@ async function init(){
     groups.groups.push({id:SECRET_ID,name:'🙈 隐藏应用',icon:'🙈',apps:[]});
     await save();
   }
-  $('#appcount').textContent=`${meta.apps.length} Apps`;
+  updateAppCount();
   $('#lvkey').innerHTML='标记颜色按真实启动频次自动更新：'
     +Object.keys(LVN).map(k=>`<span><i style="background:${LV[k]}"></i>${LVN[k]}</span>`).join('')
     +'<span class="note">常开变热，久不开变冷 · 右键应用可改用途 / 手动标记</span>';
@@ -517,6 +517,16 @@ function seg(items,current,attr){
 }
 function toggle(on,attr){
   return `<label class="switch"><input type="checkbox" data-attr="${attr}" ${on?'checked':''}><i></i></label>`;
+}
+// 更新顶栏应用计数，并让搜索框光标紧跟徽章右侧（徽章宽度随数字变化）
+function updateAppCount(){
+  const t=$('#appcount');if(!t)return;
+  t.textContent=`${meta.apps.length} Apps`;
+  const inp=$('#q');
+  if(inp&&t.offsetParent!==null){
+    const inpLeft=inp.getBoundingClientRect().left;
+    inp.style.paddingLeft=Math.max(46,Math.round(t.getBoundingClientRect().right-inpLeft)+10)+'px';
+  }
 }
 function setRow(label,control,desc){
   return `<div class="setrow"><div><div class="k">${label}</div>${desc?`<div class="desc">${desc}</div>`:''}</div>${control}</div>`;
@@ -1155,7 +1165,7 @@ $('#rescan').onclick=async()=>{
     const r=await api('/api/rescan',{});
     if(!r.ok)throw new Error(r.error||'扫描失败');
     meta=await api('/api/apps');
-    $('#appcount').textContent=`${meta.apps.length} Apps`;
+    updateAppCount();
     toast(`扫描完成：${r.count} 个应用`);render();
   }catch(e){toast('扫描失败：'+(e.message||''))}
   finally{rescanning=false;btn.disabled=!appReady}
@@ -1216,7 +1226,7 @@ window.launchpadLightRefresh=async()=>{
     const m=await api('/api/apps');
     if(!m||!Array.isArray(m.apps))return;
     meta=m;
-    const t=$('#appcount');if(t)t.textContent=`${meta.apps.length} Apps`;
+    updateAppCount();
     render();
   }catch(e){}
 };
