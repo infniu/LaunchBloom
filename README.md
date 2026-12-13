@@ -1,10 +1,12 @@
 # 🚀 发射台 · LaunchBloom
 
+<p align="center"><img src="assets/logo.png" width="180" alt="LaunchBloom Logo"></p>
+
 **App 太多记不住？发射台帮你想起来，一触即发。**
 
 > Too many apps to remember? LaunchBloom tells you what each one does — and launches it in seconds.
 
-<!-- 建议在这里放两张截图：主界面 + 悬停提示（<img src="assets/screenshot.png" width="720">） -->
+<p align="center"><img src="assets/screenshot-main.png" width="720" alt="LaunchBloom 主界面"></p>
 
 你的 Mac 里是不是也装了上百个 App？
 
