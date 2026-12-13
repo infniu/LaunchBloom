@@ -63,7 +63,7 @@
 
 ## 系统要求
 
-- macOS 26 Tahoe 或更高版本
+- macOS 13 Ventura 或更高版本（Intel 与 Apple Silicon 均支持）
 - Python 3。当前版本使用系统 `/usr/bin/python3` 运行本地服务；如果 Mac 没有安装 Xcode Command Line Tools，首次启动可能提示安装。也可以在终端运行 `xcode-select --install` 后再打开 LaunchBloom。
 
 ## 安装

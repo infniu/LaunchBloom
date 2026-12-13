@@ -90,14 +90,14 @@ json_escape() {
 # Refuse to recursively delete anything other than this project's dist/.
 [ "$OUT" = "$SRC/dist" ] || die "输出目录异常：$OUT"
 
-echo "==> 编译 universal2 原生壳（macOS 26.0+）"
+echo "==> 编译 universal2 原生壳（macOS 13.0+）"
 swiftc "$SRC/launchpad_main.swift" \
-    -target arm64-apple-macosx26.0 \
+    -target arm64-apple-macosx13.0 \
     -O \
     -o "$BUILD_TMP/launchbloom-arm64" \
     -framework Cocoa -framework WebKit -framework Carbon
 swiftc "$SRC/launchpad_main.swift" \
-    -target x86_64-apple-macosx26.0 \
+    -target x86_64-apple-macosx13.0 \
     -O \
     -o "$BUILD_TMP/launchbloom-x86_64" \
     -framework Cocoa -framework WebKit -framework Carbon
@@ -154,7 +154,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleVersion</key><string>$VERSION</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
-    <key>LSMinimumSystemVersion</key><string>26.0</string>
+    <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSHumanReadableCopyright</key><string>本地运行，数据不出本机</string>
 </dict>
