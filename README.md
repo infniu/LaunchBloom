@@ -119,4 +119,6 @@ macOS 26 Tahoe 移除了经典 Launchpad 的应用分组功能，LaunchBloom 把
 
 ## 许可
 
-MIT。见 [LICENSE](LICENSE)。
+本项目采用 **GPL-3.0** 协议开源，见 [LICENSE](LICENSE)。
+
+简单说：你可以自由地使用、学习、修改和分发 LaunchBloom，但基于它修改后的版本**也必须以 GPL-3.0 开源**，不能闭源后拿去当自己的商业软件卖。打赏码换成你自己的这种「合规开源」我们不拦着，但请保留原作者署名和对原项目的引用。
