@@ -2,11 +2,23 @@
 
 <p align="center"><img src="assets/logo.png" width="180" alt="LaunchBloom Logo"></p>
 
-**App 太多记不住？发射台帮你想起来，一触即发。**
+<p align="center"><strong>App 太多记不住？发射台帮你想起来，一触即发。</strong></p>
 
-> Too many apps to remember? LaunchBloom tells you what each one does — and launches it in seconds.
+<p align="center"><em>Too many apps to remember? LaunchBloom tells you what each one does — and launches it in seconds.</em></p>
 
 <p align="center"><img src="assets/screenshot-main.png" width="720" alt="LaunchBloom 主界面"></p>
+
+<p align="center">
+  <a href="#核心卖点">核心卖点</a> ·
+  <a href="#安装">安装</a> ·
+  <a href="#使用提示">使用提示</a> ·
+  <a href="#更新应用">更新应用</a> ·
+  <a href="#隐私与联网">隐私</a> ·
+  <a href="#支持作者">支持作者</a> ·
+  <a href="#许可">许可</a>
+</p>
+
+---
 
 你的 Mac 里是不是也装了上百个 App？
 
@@ -23,6 +35,24 @@
 **发射台不只是一个 Launchpad 替代品，更是你的 Mac 应用管理器。**
 
 macOS 26 Tahoe 移除了经典 Launchpad 的应用分组功能，LaunchBloom 把它带回来，并且做得更懂你：本地运行、开箱即用、不建账号、不上传数据。
+
+---
+
+## 目录
+
+- [核心卖点](#核心卖点)
+- [开发初衷](#开发初衷)
+- [支持作者](#支持作者)
+- [系统要求](#系统要求)
+- [安装](#安装)
+- [更新应用](#更新应用)
+- [使用提示](#使用提示)
+- [隐私与联网](#隐私与联网)
+- [数据来源](#数据来源)
+- [自己动手构建（可选）](#自己动手构建可选)
+- [许可](#许可)
+
+---
 
 ## 核心卖点
 
@@ -45,6 +75,20 @@ macOS 26 Tahoe 移除了经典 Launchpad 的应用分组功能，LaunchBloom 把
 
 **App 再多，也不用靠记性管理。**
 
+## 支持作者
+
+如果 LaunchBloom 帮到了你，欢迎给项目点个 **Star ⭐**——这是对独立开发者最大的鼓励；也欢迎请作者喝杯咖啡 ☕：
+
+<p align="center">
+  <a href="https://ifdian.net/a/infni" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/%E7%88%B1%E5%8F%91%E7%94%B5%E6%89%93%E8%B5%8F-%E6%94%AF%E4%BB%98%E5%AE%9D%20%2F%20%E5%BE%AE%E4%BF%A1-E6447A?style=for-the-badge" alt="爱发电打赏（支付宝 / 微信）"></a>
+</p>
+
+<details>
+<summary>💬 或微信扫码打赏，金额随喜（点击展开）</summary>
+<br>
+<p align="center"><img src="assets/wxpay_qr.png" width="220" alt="微信打赏二维码"></p>
+</details>
+
 ## 系统要求
 
 - macOS 26 Tahoe 或更高版本
@@ -52,13 +96,19 @@ macOS 26 Tahoe 移除了经典 Launchpad 的应用分组功能，LaunchBloom 把
 
 ## 安装
 
-1. 从 GitHub Releases 下载 `LaunchBloom-<版本>.zip` 并解压。
+1. 从 [GitHub Releases](https://github.com/infniu/LaunchBloom/releases) 下载 `LaunchBloom-<版本>.zip` 并解压。
 2. 把 `发射台.app` 拖到「应用程序」文件夹。
 3. 打开应用。首次启动会扫描应用并生成分组；如果部分应用缺少用途说明，会**弹窗询问是否联网补全**，你同意后才会联网（可跳过）。
 
 如果下载包未经 Apple 公证，macOS 可能提示无法验证开发者。请只从本项目 GitHub Releases 下载；确认来源后，可在 Finder 中右键应用选择「打开」，或到「系统设置 → 隐私与安全性」允许打开。正式 Release 应使用 Developer ID 签名并公证。
 
 **卸载**：退出 LaunchBloom，把 `发射台.app` 拖到废纸篓；如需清除数据，删除 `~/Library/Application Support/LaunchBloom/`。
+
+## 更新应用
+
+打开应用内的「设置 → 关于 → 检查更新」，发现新版本后点「一键更新」：应用会自动下载、校验并替换为新版，然后自动重启。**你的分组、备注、使用记录和所有设置都保存在本机数据目录里，更新不会丢失。**
+
+也可以随时到 [GitHub Releases](https://github.com/infniu/LaunchBloom/releases) 手动下载最新 zip 覆盖安装，效果相同。
 
 ## 使用提示
 
@@ -76,12 +126,6 @@ macOS 26 Tahoe 移除了经典 Launchpad 的应用分组功能，LaunchBloom 把
 
 若左上角与系统触发角冲突，请在「系统设置 → 桌面与程序坞 → 触发角」把左上角设为「无」，或在 LaunchBloom 设置里改到其他角落。
 
-## 更新应用
-
-打开应用内的「设置 → 关于 → 检查更新」，发现新版本后点「一键更新」：应用会自动下载、校验并替换为新版，然后自动重启。**你的分组、备注、使用记录和所有设置都保存在本机数据目录里，更新不会丢失。**
-
-也可以随时到 [GitHub Releases](https://github.com/infniu/LaunchBloom/releases) 手动下载最新 zip 覆盖安装，效果相同。
-
 ## 隐私与联网
 
 - 应用清单、分组、使用频次和设置只保存在本机 `~/Library/Application Support/LaunchBloom/`。
@@ -93,19 +137,6 @@ macOS 26 Tahoe 移除了经典 Launchpad 的应用分组功能，LaunchBloom 把
 ## 数据来源
 
 分类与用途来自内置的 `catalog.json`（约 200 个主流 macOS 应用 + 关键词规则），本地离线匹配。未收录的应用会联网补全（Homebrew / Mac App Store / GitHub / 官网），也可以右键手动编辑用途，手写内容优先级最高。首次安装没有历史使用记录，初始标记统一为「少用」，之后按真实启动变化。
-
-## 支持作者
-
-如果这个项目帮到了你，请在 GitHub 上点 Star，也欢迎打赏：
-
-- [爱发电打赏](https://ifdian.net/a/infni)（支持支付宝 / 微信）
-- 微信扫码直接打赏，金额随喜：
-
-<details>
-<summary>💬 点此展开微信打赏二维码</summary>
-<br>
-<p align="center"><img src="assets/wxpay_qr.png" width="220" alt="微信打赏二维码"></p>
-</details>
 
 ## 自己动手构建（可选）
 
@@ -122,3 +153,7 @@ macOS 26 Tahoe 移除了经典 Launchpad 的应用分组功能，LaunchBloom 把
 本项目采用 **GPL-3.0** 协议开源，见 [LICENSE](LICENSE)。
 
 简单说：你可以自由地使用、学习、修改和分发 LaunchBloom，但基于它修改后的版本**也必须以 GPL-3.0 开源**，不能闭源后拿去当自己的商业软件卖。打赏码换成你自己的这种「合规开源」我们不拦着，但请保留原作者署名和对原项目的引用。
+
+---
+
+<p align="center"><em>App 太多记不住？发射台帮你想起来，一触即发。</em></p>
