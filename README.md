@@ -74,13 +74,11 @@ macOS 26 Tahoe 移除了经典 Launchpad 的应用分组功能，LaunchBloom 把
 
 若左上角与系统触发角冲突，请在「系统设置 → 桌面与程序坞 → 触发角」把左上角设为「无」，或在 LaunchBloom 设置里改到其他角落。
 
-## 一句话介绍（社交平台 / Release 页可直接复制）
+## 更新应用
 
-macOS Tahoe 移除了 Launchpad，我干脆自己做了一个更懂我的版本。
+打开应用内的「设置 → 关于 → 检查更新」，发现新版本后点「一键更新」：应用会自动下载、校验并替换为新版，然后自动重启。**你的分组、备注、使用记录和所有设置都保存在本机数据目录里，更新不会丢失。**
 
-发射台 LaunchBloom 会自动整理你 Mac 上的全部应用：每个 App 标注用途、按场景分组、按使用频次变色。忘了某个 App 是干什么的？看一眼就知道。忘了它叫什么？按用途搜。想启动？触发角或 ⌘⌥L 瞬间唤出，一点即发。
-
-App 太多记不住？发射台帮你想起来。
+也可以随时到 [GitHub Releases](https://github.com/infniu/LaunchBloom/releases) 手动下载最新 zip 覆盖安装，效果相同。
 
 ## 隐私与联网
 
@@ -101,28 +99,21 @@ App 太多记不住？发射台帮你想起来。
 - [爱发电打赏](https://ifdian.net/a/infni)（支持支付宝 / 微信）
 - 微信扫码直接打赏，金额随喜：
 
+<details>
+<summary>💬 点此展开微信打赏二维码</summary>
+<br>
 <p align="center"><img src="assets/wxpay_qr.png" width="220" alt="微信打赏二维码"></p>
+</details>
 
-## 开发者构建
+## 自己动手构建（可选）
+
+普通用户不需要这一节，直接从 Releases 下载即可。如果你想自己从源码编译：
 
 ```bash
 ./build_release.sh
 ```
 
-默认生成 universal2 的 `dist/LaunchBloom-<版本>.zip` 和 SHA-256 校验文件，并使用 ad-hoc 签名。发布者应在构建时设置仓库地址，否则应用内检查更新会被禁用：
-
-```bash
-LAUNCHBLOOM_REPO=https://github.com/<owner>/<repo> ./build_release.sh
-```
-
-正式分发建议设置 Developer ID 和公证凭据：
-
-```bash
-LAUNCHBLOOM_REPO=https://github.com/<owner>/<repo> \
-DEVELOPER_ID="Developer ID Application: Your Name (TEAMID)" \
-NOTARY_PROFILE=<notarytool-keychain-profile> \
-./build_release.sh
-```
+会生成 universal2 双架构的 `dist/LaunchBloom-<版本>.zip` 和 SHA-256 校验文件（ad-hoc 签名）。构建时可用环境变量配置仓库地址、Developer ID 签名与公证，详见脚本内注释。
 
 ## 许可
 

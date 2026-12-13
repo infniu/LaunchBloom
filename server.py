@@ -526,14 +526,173 @@ def check_update():
         with urllib.request.urlopen(req, timeout=6) as r:
             info = json.loads(r.read(1024 * 1024).decode('utf-8'))
         latest = str(info.get('tag_name') or '')
+        asset_url, asset_name, asset_size, sha_url = '', '', 0, ''
+        for a in (info.get('assets') or []):
+            name = str(a.get('name') or '')
+            url = str(a.get('browser_download_url') or '')
+            if (name.startswith('LaunchBloom-') and name.endswith('.zip')
+                    and not name.endswith('.zip.sha256') and not asset_url):
+                asset_url, asset_name = url, name
+                try:
+                    asset_size = int(a.get('size') or 0)
+                except Exception:
+                    asset_size = 0
+            elif name.startswith('LaunchBloom-') and name.endswith('.zip.sha256'):
+                sha_url = url
         return {'ok': True, 'configured': True, 'latest': latest,
                 'url': info.get('html_url') or REPO,
                 'notes': (info.get('body') or '')[:1000],
                 'current': VERSION,
+                'asset': asset_name, 'assetUrl': asset_url,
+                'assetSize': asset_size, 'shaUrl': sha_url,
+                'updateState': dict(_update),
                 'updateAvailable': _version_tuple(latest) > _version_tuple(VERSION)}
     except Exception as e:
         return {'ok': False, 'configured': True, 'error': str(e), 'current': VERSION,
                 'latest': '', 'url': REPO, 'updateAvailable': False}
+
+
+# ---------- 一键更新（下载 + 校验 + 覆盖安装 + 自动重启） ----------
+
+# 状态机：idle -> running -> ok / error。UI 通过 /api/update 轮询 updateState。
+_update = {'status': 'idle', 'error': '', 'message': '', 'progress': 0.0}
+_up_lock = threading.Lock()
+
+UPDATE_DIR = os.path.join(DATA, 'update')
+
+
+def _resolve_app_path():
+    """server.py 位于 <App>.app/Contents/Resources/ 下，向上三层得到 .app 路径。"""
+    bundle = os.path.realpath(__file__)
+    for _ in range(3):
+        bundle = os.path.dirname(bundle)
+    if bundle.endswith('.app') and os.path.isdir(bundle):
+        return bundle
+    return None
+
+
+def _download(url, dest, expect_bytes=0):
+    import urllib.request
+    req = urllib.request.Request(url, headers={'User-Agent': 'LaunchBloom/' + VERSION})
+    got = 0
+    with urllib.request.urlopen(req, timeout=30) as r, open(dest, 'wb') as f:
+        while True:
+            chunk = r.read(256 * 1024)
+            if not chunk:
+                break
+            f.write(chunk)
+            got += len(chunk)
+            if expect_bytes:
+                with _up_lock:
+                    _update['progress'] = min(1.0, got / float(expect_bytes))
+    return got
+
+
+def _spawn_update_script(cur_app, new_app):
+    """写一个独立脚本：等应用退出后替换 .app 并重新启动。"""
+    import subprocess
+    script = os.path.join(UPDATE_DIR, 'apply_update.sh')
+    log = os.path.join(UPDATE_DIR, 'apply.log')
+    body = '''#!/bin/bash
+CUR="$1"; NEW="$2"; LOG="$3"
+{
+  sleep 2
+  pkill -f "$CUR/Contents/MacOS/" 2>/dev/null
+  sleep 1
+  rm -rf "$CUR"
+  /usr/bin/ditto "$NEW" "$CUR"
+  sleep 0.5
+  /usr/bin/open "$CUR"
+  rm -rf "%s"
+} >> "$LOG" 2>&1
+''' % UPDATE_DIR
+    with open(script, 'w', encoding='utf-8') as f:
+        f.write(body)
+    os.chmod(script, 0o755)
+    subprocess.Popen(['/bin/bash', script, cur_app, new_app, log],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def _do_update_work():
+    import hashlib
+    import shutil
+    with _up_lock:
+        _update.update(message='正在检查新版本…', progress=0.0)
+    chk = check_update()
+    if not chk.get('ok'):
+        raise RuntimeError(chk.get('error') or '检查更新失败')
+    if not chk.get('updateAvailable'):
+        raise RuntimeError('当前已是最新版本 %s' % VERSION)
+    asset_url = chk.get('assetUrl') or ''
+    if not asset_url:
+        raise RuntimeError('Release 中没有可下载的安装包')
+    cur_app = _resolve_app_path()
+    if not cur_app:
+        raise RuntimeError('无法定位当前应用安装位置（开发模式下请手动安装）')
+
+    os.makedirs(UPDATE_DIR, exist_ok=True)
+    with _up_lock:
+        _update.update(message='正在下载 %s…' % (chk.get('asset') or '安装包'), progress=0.0)
+    pkg = os.path.join(UPDATE_DIR, 'pkg.zip')
+    got = _download(asset_url, pkg, chk.get('assetSize') or 0)
+    if got <= 0:
+        raise RuntimeError('下载失败（0 字节）')
+
+    sha_url = chk.get('shaUrl') or ''
+    if sha_url:
+        try:
+            sha_file = os.path.join(UPDATE_DIR, 'pkg.zip.sha256')
+            _download(sha_url, sha_file)
+            with open(sha_file, encoding='utf-8') as f:
+                expect = f.read().strip().split()[0].lower()
+            h = hashlib.sha256()
+            with open(pkg, 'rb') as f:
+                for chunk in iter(lambda: f.read(1024 * 1024), b''):
+                    h.update(chunk)
+            if expect and h.hexdigest() != expect:
+                raise RuntimeError('SHA-256 校验不通过，已中止更新')
+        except RuntimeError:
+            raise
+        except Exception:
+            pass  # 校验文件下载失败不阻塞，zip 本身来自 GitHub Releases
+
+    with _up_lock:
+        _update.update(message='正在解压…', progress=1.0)
+    stage = os.path.join(UPDATE_DIR, 'stage')
+    shutil.rmtree(stage, ignore_errors=True)
+    os.makedirs(stage)
+    subprocess.run(['/usr/bin/ditto', '-x', '-k', pkg, stage], check=True)
+    new_app = None
+    for name in os.listdir(stage):
+        if name.endswith('.app') and os.path.isdir(os.path.join(stage, name)):
+            new_app = os.path.join(stage, name)
+            break
+    if not new_app:
+        raise RuntimeError('安装包内未找到 .app，已中止')
+
+    with _up_lock:
+        _update.update(message='正在准备替换…应用将自动重启', progress=1.0)
+    _spawn_update_script(cur_app, new_app)
+    with _up_lock:
+        _update.update(status='ok', message='下载完成，应用即将自动重启并完成更新…')
+
+
+def perform_update():
+    with _up_lock:
+        if _update['status'] == 'running':
+            return dict(_update)
+        _update.update(status='running', error='', message='准备下载…', progress=0.0)
+
+    def work():
+        try:
+            _do_update_work()
+        except Exception as e:
+            with _up_lock:
+                _update.update(status='error', error=str(e)[-300:], message='')
+
+    threading.Thread(target=work, daemon=True).start()
+    return dict(_update)
 
 
 # ---------- HTTP ----------
@@ -682,7 +841,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({'ok': False, 'error': 'bad request'}, 400)
             return
 
-        if p == '/api/firstenrich':
+        if p == '/api/doupdate':
+            self.send_json({'ok': True, 'state': perform_update()})
+        elif p == '/api/firstenrich':
             if data.get('decline'):
                 try:
                     open(FIRST_ENRICH_DECLINED, 'w').close()

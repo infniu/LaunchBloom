@@ -592,14 +592,56 @@ function bindSettings(){
     settingsDraft[b.dataset.clear]=''; applyTheme(settingsDraft); renderSettings();
   });
   const cu=$('#checkUpdate');
+  const renderUpdate=(r)=>{
+    if(!r.ok){$('#updateResult').textContent='检查失败：'+(r.error||'网络不可用');return}
+    const st=r.updateState||{};
+    if(st.status==='running'){
+      $('#updateResult').innerHTML=`<div>${esc(st.message||'正在更新…')}</div><div style="height:5px;background:rgba(127,127,127,.25);border-radius:3px;margin-top:6px;overflow:hidden"><div style="height:100%;width:${Math.round((st.progress||0)*100)}%;background:var(--acc,#4a90d9);transition:width .3s"></div></div>`;
+      return;
+    }
+    if(st.status==='error'){
+      $('#updateResult').innerHTML=`<div>自动更新失败：${esc(st.error||'未知错误')}</div><div><a href="${esc(safeHttpsUrl(r.url))}" target="_blank">前往手动下载</a></div>`;
+      return;
+    }
+    if(st.status==='ok'){
+      $('#updateResult').innerHTML=`<div>${esc(st.message||'更新完成，正在重启…')}</div>`;
+      return;
+    }
+    if(r.latest&&compareVersions(r.latest,r.current)>0){
+      $('#updateResult').innerHTML=`发现新版本 ${esc(r.latest)} · <a href="#" id="doUpdate" style="font-weight:600">一键更新</a> · <a href="${esc(safeHttpsUrl(r.url))}" target="_blank">前往下载</a>`;
+      const du=$('#doUpdate');
+      if(du)du.onclick=async e=>{
+        e.preventDefault();
+        du.textContent='正在准备…';
+        try{await api('/api/doupdate',{})}catch(err){}
+        pollUpdate();
+      };
+    }else{
+      $('#updateResult').textContent=`已是最新版本 ${esc(r.current)}`;
+    }
+  };
+  let updateTimer=null;
+  const pollUpdate=()=>{
+    if(updateTimer)clearInterval(updateTimer);
+    updateTimer=setInterval(async()=>{
+      try{
+        const r=await api('/api/update');
+        const st=(r&&r.updateState)||{};
+        if(st.status==='running'){renderUpdate(r);return}
+        clearInterval(updateTimer);updateTimer=null;
+        if(st.status==='ok'){renderUpdate({...r,ok:true,updateState:st});return}
+        renderUpdate(r);
+      }catch(err){}
+    },1200);
+  };
   if(cu)cu.onclick=async e=>{
     e.preventDefault();
     $('#updateResult').textContent='正在检查…';
     try{
       const r=await api('/api/update');
-      $('#updateResult').innerHTML=r.ok
-        ?(r.latest&&compareVersions(r.latest,r.current)>0?`发现新版本 ${esc(r.latest)} · <a href="${esc(safeHttpsUrl(r.url))}" target="_blank">前往下载</a>`:`已是最新版本 ${esc(r.current)}`)
-        :`检查失败：${esc(r.error||'网络不可用')}`;
+      renderUpdate(r);
+      const st=(r&&r.updateState)||{};
+      if(st.status==='running')pollUpdate();
     }catch(err){$('#updateResult').textContent='检查失败：'+(err.message||'网络不可用')}
   };
 }
