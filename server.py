@@ -588,28 +588,58 @@ def _download(url, dest, expect_bytes=0):
     return got
 
 
-def _spawn_update_script(cur_app, new_app):
-    """写一个独立脚本：等应用退出后替换 .app 并重新启动。"""
+def _spawn_update_script(cur_app, new_app, stage_dir, pkg_path):
+    """写一个独立脚本：等应用退出后替换 .app 并重新启动。
+
+    退出旧实例采用 SIGTERM 重试 + SIGKILL 兜底，确认进程消失后才替换，
+    避免出现「磁盘已换新、内存还是旧版」的卡死状态。日志保留在 update/
+    目录里便于排查。
+    """
     import subprocess
     script = os.path.join(UPDATE_DIR, 'apply_update.sh')
     log = os.path.join(UPDATE_DIR, 'apply.log')
     body = '''#!/bin/bash
-CUR="$1"; NEW="$2"; LOG="$3"
+CUR="$1"; NEW="$2"; LOG="$3"; STAGE="$4"; PKG="$5"
 {
+  echo "===== $(date) 开始更新 ====="
   sleep 2
-  pkill -f "$CUR/Contents/MacOS/" 2>/dev/null
-  sleep 1
+  # 礼貌退出：SIGTERM 最多重试 6 次
+  for i in 1 2 3 4 5 6; do
+    if pgrep -f "$CUR/Contents/MacOS/" >/dev/null 2>&1; then
+      pkill -f "$CUR/Contents/MacOS/" 2>/dev/null
+      sleep 0.5
+    else
+      break
+    fi
+  done
+  # 仍存活则强杀
+  for i in 1 2 3 4 5 6; do
+    if pgrep -f "$CUR/Contents/MacOS/" >/dev/null 2>&1; then
+      echo "SIGTERM 未生效，升级为 SIGKILL"
+      pkill -9 -f "$CUR/Contents/MacOS/" 2>/dev/null
+      sleep 0.5
+    else
+      break
+    fi
+  done
+  # 仍然无法退出：放弃替换，避免半更新状态
+  if pgrep -f "$CUR/Contents/MacOS/" >/dev/null 2>&1; then
+    echo "ERROR: 旧实例无法退出，放弃替换"
+    exit 1
+  fi
+  echo "旧实例已退出，开始替换"
+  sleep 0.5
   rm -rf "$CUR"
   /usr/bin/ditto "$NEW" "$CUR"
-  sleep 0.5
-  /usr/bin/open "$CUR"
-  rm -rf "%s"
+  /usr/bin/open -n "$CUR"
+  rm -rf "$STAGE" "$PKG"
+  echo "===== $(date) 更新完成 ====="
 } >> "$LOG" 2>&1
-''' % UPDATE_DIR
+'''
     with open(script, 'w', encoding='utf-8') as f:
         f.write(body)
     os.chmod(script, 0o755)
-    subprocess.Popen(['/bin/bash', script, cur_app, new_app, log],
+    subprocess.Popen(['/bin/bash', script, cur_app, new_app, log, stage_dir, pkg_path],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, start_new_session=True)
 
@@ -673,7 +703,7 @@ def _do_update_work():
 
     with _up_lock:
         _update.update(message='正在准备替换…应用将自动重启', progress=1.0)
-    _spawn_update_script(cur_app, new_app)
+    _spawn_update_script(cur_app, new_app, stage, pkg)
     with _up_lock:
         _update.update(status='ok', message='下载完成，应用即将自动重启并完成更新…')
 
