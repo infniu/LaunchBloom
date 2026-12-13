@@ -98,7 +98,7 @@ macOS 26 Tahoe 移除了经典 Launchpad 的应用分组功能，LaunchBloom 把
 
 如果这个项目帮到了你，请在 GitHub 上点 Star，也欢迎打赏：
 
-- [爱发电打赏](https://ifdian.net/a/infni)（支持支付宝 / 微信）
+- <a href="https://ifdian.net/a/infni" target="_blank" rel="noopener">爱发电打赏</a>（支持支付宝 / 微信，点击在新标签页打开，不影响当前页面）
 - 微信扫码直接打赏，金额随喜：
 
 <details>
