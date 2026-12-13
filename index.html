@@ -217,7 +217,8 @@ input[type=number]{width:70px;border:1px solid var(--bd);border-radius:7px;backg
 .switch i:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
 .switch input:checked+i{background:var(--ac)}
 .switch input:checked+i:before{transform:translateX(18px)}
-.aboutlogo{font-size:40px;text-align:center;margin:6px 0}
+.aboutlogo{text-align:center;margin:6px 0}
+.aboutlogo img{width:64px;height:64px;object-fit:contain;-webkit-user-drag:none;filter:drop-shadow(0 3px 10px rgba(0,0,0,.25))}
 .aboutmeta{text-align:center;color:var(--mu);font-size:12px;line-height:1.9}
 .aboutmeta a{color:var(--ac);text-decoration:none}
 .donatebox{text-align:center;padding:14px;background:var(--panel2);border-radius:12px}
@@ -605,7 +606,7 @@ function renderSettings(){
     </div>`,
     about:`
     <div class="setsec"><h4>关于</h4>
-      <div class="aboutlogo">🚀</div>
+      <div class="aboutlogo"><img src="/applogo.png" alt="LaunchBloom"></div>
       <div class="aboutmeta">
         <div style="font-size:15px;font-weight:600;color:var(--tx)">发射台 · LaunchBloom</div>
         <div>版本 ${esc(aboutInfo?.version||'?')} · 本地运行，数据不出本机</div>
