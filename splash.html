@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<!--
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  LaunchBloom 启动动画（火箭升空）                                     │
+  │                                                                     │
+  │  这是一个占位动画。正式动画由另一个 AI 制作后【整体替换本文件】即可，    │
+  │  不需要改动应用其他任何代码。                                          │
+  │                                                                     │
+  │  ★ 给动画作者的契约（务必遵守）：                                      │
+  │  1. 本文件必须完全自包含：CSS / JS / 图片全部内联（图片可用 data URI，  │
+  │     或引用同源的 /applogo.png），禁止访问任何外部网络资源。             │
+  │  2. 动画结束后必须通知宿主收起启动画面：                               │
+  │       parent.postMessage({type:'splashDone'}, '*');                  │
+  │  3. 时长建议 2.5 ~ 6 秒；宿主会在 10 秒后强制收起（兜底）。             │
+  │  4. 用户点击启动画面任意位置时宿主会直接收起，本文件无需处理点击。       │
+  │  5. 背景建议深色夜空（与宿主底色 #0b0e1a 一致），收起时无违和感。        │
+  │  6. 分辨率自适应任意窗口尺寸（用 vw/vh/百分比布局）。                  │
+  └─────────────────────────────────────────────────────────────────────┘
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0e1a;
+    font-family:-apple-system,'PingFang SC',sans-serif}
+  .sky{position:relative;width:100%;height:100%}
+  /* 星空 */
+  .star{position:absolute;width:2px;height:2px;border-radius:50%;
+    background:rgba(255,255,255,.8);animation:tw 2s ease-in-out infinite}
+  @keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
+  /* 火箭（用应用 logo 占位，正式动画可换成自定义火箭） */
+  .rocket{position:absolute;left:50%;bottom:16vh;width:96px;height:96px;
+    margin-left:-48px;animation:rise 3.2s cubic-bezier(.45,0,.8,.4) forwards}
+  .rocket img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 18px rgba(255,150,60,.35))}
+  @keyframes rise{
+    0%{transform:translateY(0) rotate(0)}
+    18%{transform:translateY(-4vh)}
+    60%{transform:translateY(-38vh) rotate(3deg)}
+    100%{transform:translateY(-92vh) rotate(6deg);opacity:.9}
+  }
+  /* 地面烟云：升空时四散的水蒸气团 */
+  .puff{position:absolute;bottom:10vh;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.55),rgba(255,255,255,.12) 60%,transparent 72%);
+    filter:blur(6px);opacity:0;animation:puff 2.6s ease-out forwards}
+  @keyframes puff{
+    0%{opacity:0;transform:translateX(-50%) scale(.2)}
+    22%{opacity:.95}
+    100%{opacity:0;transform:translateX(calc(-50% + var(--dx))) scale(var(--s))}
+  }
+  /* 火焰光晕 */
+  .glow{position:absolute;left:50%;bottom:12vh;width:180px;height:180px;
+    margin-left:-90px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,160,60,.5),transparent 65%);
+    filter:blur(14px);animation:glow 1.4s ease-out forwards}
+  @keyframes glow{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:0;transform:scale(1.6)}}
+  /* 底部字幕 */
+  .word{position:absolute;left:0;right:0;bottom:5vh;text-align:center;
+    color:rgba(255,255,255,.75);font-size:14px;letter-spacing:.35em;
+    animation:word 3.4s ease forwards}
+  @keyframes word{0%{opacity:0}25%{opacity:1}75%{opacity:1}100%{opacity:0}}
+</style>
+</head>
+<body>
+<div class="sky" id="sky">
+  <div class="glow"></div>
+  <div class="rocket"><img src="/applogo.png" alt=""></div>
+  <div class="word">发射台 · LAUNCHBLOOM</div>
+</div>
+<script>
+// 随机星空
+const sky=document.getElementById('sky');
+for(let i=0;i<70;i++){
+  const s=document.createElement('i');
+  s.className='star';
+  s.style.left=Math.random()*100+'%';
+  s.style.top=Math.random()*88+'%';
+  s.style.animationDelay=(Math.random()*2).toFixed(2)+'s';
+  sky.appendChild(s);
+}
+// 发射瞬间喷出的烟团（向两侧四散 + 向上翻涌成水蒸气）
+function puffAt(left,size,dx,scale,delay){
+  const p=document.createElement('i');
+  p.className='puff';
+  p.style.left=left+'%';
+  p.style.width=p.style.height=size+'px';
+  p.style.setProperty('--dx',dx+'vw');
+  p.style.setProperty('--s',scale);
+  p.style.animationDelay=delay+'s';
+  sky.appendChild(p);
+}
+// 中间大团 + 两侧散开 + 二次上涌
+puffAt(50,260,0,3.2,0.15);
+puffAt(46,180,-16,2.4,0.30); puffAt(54,180,16,2.4,0.30);
+puffAt(42,140,-30,2.0,0.45); puffAt(58,140,30,2.0,0.45);
+puffAt(50,220,0,2.8,0.60);   puffAt(47,120,-10,1.8,0.75); puffAt(53,120,10,1.8,0.75);
+// 动画播完通知宿主收起启动画面（契约第 2 条）
+setTimeout(function(){
+  try{parent.postMessage({type:'splashDone'},'*')}catch(e){}
+},3400);
+</script>
+</body>
+</html>

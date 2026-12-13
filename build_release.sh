@@ -123,7 +123,7 @@ cp "$BUILD_TMP/launchbloom" "$APP/Contents/MacOS/launchbloom"
 chmod +x "$APP/Contents/MacOS/launchbloom"
 
 # Read-only resources only. No personal app/group JSON and no donation QR.
-cp "$SRC/index.html" "$SRC/server.py" "$SRC/build_meta.py" \
+cp "$SRC/index.html" "$SRC/splash.html" "$SRC/server.py" "$SRC/build_meta.py" \
    "$SRC/enrich_desc.py" "$SRC/catalog.json" "$SRC/cats.json" \
    "$SRC/applogo.png" "$SRC/AppIcon.icns" "$RES/"
 

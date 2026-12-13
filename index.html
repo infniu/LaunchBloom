@@ -223,7 +223,15 @@ input[type=number]{width:70px;border:1px solid var(--bd);border-radius:7px;backg
 .donatebox{text-align:center;padding:14px;background:var(--panel2);border-radius:12px}
 .donatebox .coffee{font-size:26px}
 .donatebox p{margin:6px 0;font-size:12px;color:var(--mu)}
+/* 启动画面：盖住主界面，内嵌 /splash.html 动画；点击跳过或动画结束后淡出 */
+#splash{position:fixed;inset:0;z-index:9999;background:#0b0e1a;cursor:pointer;
+  transition:opacity .65s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash iframe{width:100%;height:100%;border:0;display:block}
+#splash .skip{position:absolute;right:18px;bottom:14px;color:rgba(255,255,255,.4);
+  font-size:12px;letter-spacing:.08em;user-select:none}
 </style></head><body>
+<div id="splash"><iframe id="splashFrame" src="/splash.html" title="启动动画"></iframe><span class="skip">点击任意处跳过</span></div>
 <header>
 <h1 id="brand" class="wordmark">LaunchBloom</h1>
 <img class="brandlogo" id="brandlogo" src="/applogo.png" alt="LaunchBloom" draggable="false">
@@ -279,6 +287,27 @@ input[type=number]{width:70px;border:1px solid var(--bd);border-radius:7px;backg
 
 <script>
 const $ = s => document.querySelector(s);
+// ---------- 启动画面（每次应用启动播放 /splash.html 动画） ----------
+const SPLASH_MAX_MS=10000;
+let splashGone=false;
+function hideSplash(fade){
+  if(splashGone)return; splashGone=true;
+  const el=$('#splash'); if(!el)return;
+  const fr=$('#splashFrame');
+  const done=()=>{el.remove(); if(fr)try{fr.src='about:blank'}catch(e){}};
+  if(fade){el.classList.add('out'); setTimeout(done,700)}
+  else done();
+}
+window.addEventListener('message',e=>{
+  if(e&&e.data&&e.data.type==='splashDone')hideSplash(true);
+});
+addEventListener('DOMContentLoaded',()=>{
+  const sp=$('#splash');
+  if(sp){
+    sp.addEventListener('click',()=>hideSplash(true));
+    setTimeout(()=>hideSplash(true),SPLASH_MAX_MS);
+  }
+});
 const LV  = {1:'#ff453a',2:'#ff9f0a',3:'#ffd60a',4:'#0a84ff',5:'#8e8e93',6:'#636366'};
 const LVN = {1:'每天用',2:'常用',3:'偶尔用',4:'少用',5:'很少用',6:'几乎不用'};
 // 分组图标库：按主题分区（保持原有 20 个在最前，兼容旧分组数据）
@@ -490,6 +519,8 @@ async function init(){
     if(!Array.isArray(groups.hidden))groups.hidden=[];
     groups.groups.forEach(gr=>{if(!Array.isArray(gr.apps))gr.apps=[]});
     settings=s||{}; aboutInfo=a; applyTheme();
+    // 设置里关闭了启动动画 → 立即撤掉（无淡出，避免闪一下）
+    if(settings.splashEnabled===false)hideSplash(false);
   }catch(e){
     $('#view').innerHTML=`<div class="empty">连不上本地服务（127.0.0.1:8778）。<br>${esc(e.message||'请确认 server.py 正在运行，然后刷新窗口。')}</div>`;
     return;
@@ -564,6 +595,7 @@ function renderSettings(){
     </div>`,
     features:`
     <div class="setsec"><h4>功能开关</h4>
+      ${setRow('启动动画',toggle(s.splashEnabled!==false,'splashEnabled'),'每次启动时播放火箭升空动画；点击画面任意处可跳过')}
       ${setRow('自动扫描新应用',toggle(s.autoRescan,'autoRescan'),'安装/卸载应用后自动刷新清单（FSEvents）')}
       ${setRow('联网补全用途',toggle(s.enrichDescriptions!==false,'enrichDescriptions'),'完整刷新时把缺少用途的应用名发送给 Homebrew / Apple / GitHub 查询；关闭后纯本地')}
       ${setRow('图标走马灯',toggle(s.marquee,'marquee'),'分组内图标过多时滚动显示')}

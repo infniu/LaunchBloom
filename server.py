@@ -733,14 +733,15 @@ class Handler(BaseHTTPRequestHandler):
         if args and str(args[1]).startswith(('4', '5')):
             sys.stderr.write('%s - %s\n' % (self.address_string(), fmt % args))
 
-    def _security_headers(self):
+    def _security_headers(self, frame_ancestors='none'):
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
         self.send_header('Content-Security-Policy',
                          "default-src 'self'; script-src 'self' 'unsafe-inline'; "
                          "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-                         "connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+                         "connect-src 'self'; object-src 'none'; base-uri 'none'; "
+                         "frame-ancestors %s" % frame_ancestors)
 
     def send_json(self, obj, code=200):
         body = json.dumps(obj, ensure_ascii=False).encode()
@@ -773,7 +774,7 @@ class Handler(BaseHTTPRequestHandler):
     def _forbidden(self):
         self.send_json({'ok': False, 'error': 'forbidden'}, 403)
 
-    def send_file(self, path, ctype):
+    def send_file(self, path, ctype, allow_frame=False):
         try:
             with open(path, 'rb') as f:
                 body = f.read()
@@ -783,7 +784,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Content-Type', ctype)
         self.send_header('Content-Length', str(len(body)))
-        self._security_headers()
+        self._security_headers(frame_ancestors="'self'" if allow_frame else 'none')
         self.end_headers()
         self.wfile.write(body)
 
@@ -825,6 +826,12 @@ class Handler(BaseHTTPRequestHandler):
             if not self._request_allowed(require_token=False):
                 self._forbidden(); return
             self.send_file(os.path.join(HERE, 'applogo.png'), 'image/png')
+            return
+        if p == '/splash.html':
+            if not self._request_allowed(require_token=False):
+                self._forbidden(); return
+            self.send_file(os.path.join(HERE, 'splash.html'), 'text/html; charset=utf-8',
+                           allow_frame=True)
             return
         if not self._request_allowed(require_token=True):
             self._forbidden(); return
