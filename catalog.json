@@ -1,0 +1,941 @@
+{
+ "version": 1,
+ "byName": {
+  "raycast": {
+   "cat": "find",
+   "hint": "启动器"
+  },
+  "alfred": {
+   "cat": "find",
+   "hint": "启动器"
+  },
+  "utools": {
+   "cat": "find",
+   "hint": "启动器"
+  },
+  "hapigo": {
+   "cat": "find",
+   "hint": "启动器"
+  },
+  "浮引": {
+   "cat": "find",
+   "hint": "启动器"
+  },
+  "launchbar": {
+   "cat": "find",
+   "hint": "启动器"
+  },
+  "spotlight": {
+   "cat": "find",
+   "hint": "搜索"
+  },
+  "findergo": {
+   "cat": "find",
+   "hint": "文件搜索"
+  },
+  "magnet": {
+   "cat": "window",
+   "hint": "窗口分屏"
+  },
+  "rectangle": {
+   "cat": "window",
+   "hint": "窗口分屏"
+  },
+  "bettertouchtool": {
+   "cat": "window",
+   "hint": "手势/窗口"
+  },
+  "stay": {
+   "cat": "window",
+   "hint": "窗口记忆"
+  },
+  "macsyZones": {
+   "cat": "window",
+   "hint": "窗口分区"
+  },
+  "loop": {
+   "cat": "window",
+   "hint": "窗口管理"
+  },
+  "displaybuddy": {
+   "cat": "window",
+   "hint": "显示器管理"
+  },
+  "sizeup": {
+   "cat": "window",
+   "hint": "窗口分屏"
+  },
+  "snipaste": {
+   "cat": "shot",
+   "hint": "截图贴图"
+  },
+  "ishot": {
+   "cat": "shot",
+   "hint": "截图"
+  },
+  "pixpin": {
+   "cat": "shot",
+   "hint": "截图贴图"
+  },
+  "cleanshot x": {
+   "cat": "shot",
+   "hint": "截图"
+  },
+  "kap": {
+   "cat": "shot",
+   "hint": "录GIF"
+  },
+  "gifski": {
+   "cat": "shot",
+   "hint": "GIF压缩"
+  },
+  "screenshot": {
+   "cat": "shot",
+   "hint": "截图"
+  },
+  "录屏": {
+   "cat": "shot",
+   "hint": "录屏"
+  },
+  "longshot": {
+   "cat": "shot",
+   "hint": "长截图"
+  },
+  "搜狗输入法": {
+   "cat": "input",
+   "hint": "输入法"
+  },
+  "百度输入法": {
+   "cat": "input",
+   "hint": "输入法"
+  },
+  "bob": {
+   "cat": "input",
+   "hint": "翻译OCR"
+  },
+  "easydict": {
+   "cat": "input",
+   "hint": "词典翻译"
+  },
+  "有道翻译": {
+   "cat": "input",
+   "hint": "翻译"
+  },
+  "maccy": {
+   "cat": "input",
+   "hint": "剪贴板"
+  },
+  "copyq": {
+   "cat": "input",
+   "hint": "剪贴板"
+  },
+  "paste": {
+   "cat": "input",
+   "hint": "剪贴板"
+  },
+  "uniclipboard": {
+   "cat": "input",
+   "hint": "剪贴板同步"
+  },
+  "inputsourcepro": {
+   "cat": "input",
+   "hint": "输入法管理"
+  },
+  "finder": {
+   "cat": "file",
+   "hint": "文件管理"
+  },
+  "forklift": {
+   "cat": "file",
+   "hint": "文件管理"
+  },
+  "path finder": {
+   "cat": "file",
+   "hint": "文件管理"
+  },
+  "the unarchiver": {
+   "cat": "file",
+   "hint": "解压"
+  },
+  "keka": {
+   "cat": "file",
+   "hint": "压缩解压"
+  },
+  "dropbox": {
+   "cat": "file",
+   "hint": "云盘同步"
+  },
+  "onedrive": {
+   "cat": "file",
+   "hint": "云盘同步"
+  },
+  "google drive": {
+   "cat": "file",
+   "hint": "云盘同步"
+  },
+  "百度网盘": {
+   "cat": "file",
+   "hint": "云盘"
+  },
+  "阿里云盘": {
+   "cat": "file",
+   "hint": "云盘"
+  },
+  "synology drive": {
+   "cat": "file",
+   "hint": "云盘同步"
+  },
+  "freefilesync": {
+   "cat": "file",
+   "hint": "文件同步"
+  },
+  "qbittorrent": {
+   "cat": "net",
+   "hint": "BT下载"
+  },
+  "transmission": {
+   "cat": "net",
+   "hint": "BT下载"
+  },
+  "safari": {
+   "cat": "net",
+   "hint": "浏览器"
+  },
+  "google chrome": {
+   "cat": "net",
+   "hint": "浏览器"
+  },
+  "chrome": {
+   "cat": "net",
+   "hint": "浏览器"
+  },
+  "firefox": {
+   "cat": "net",
+   "hint": "浏览器"
+  },
+  "microsoft edge": {
+   "cat": "net",
+   "hint": "浏览器"
+  },
+  "arc": {
+   "cat": "net",
+   "hint": "浏览器"
+  },
+  "brave": {
+   "cat": "net",
+   "hint": "浏览器"
+  },
+  "vivaldi": {
+   "cat": "net",
+   "hint": "浏览器"
+  },
+  "zen": {
+   "cat": "net",
+   "hint": "浏览器"
+  },
+  "comet": {
+   "cat": "net",
+   "hint": "浏览器"
+  },
+  "proton mail": {
+   "cat": "net",
+   "hint": "邮件"
+  },
+  "surge": {
+   "cat": "net",
+   "hint": "网络代理"
+  },
+  "clashx": {
+   "cat": "net",
+   "hint": "网络代理"
+  },
+  "stash": {
+   "cat": "net",
+   "hint": "网络代理"
+  },
+  "sing-box": {
+   "cat": "net",
+   "hint": "网络代理"
+  },
+  "proxyman": {
+   "cat": "net",
+   "hint": "网络抓包"
+  },
+  "charles": {
+   "cat": "net",
+   "hint": "网络抓包"
+  },
+  "chatgpt": {
+   "cat": "ai",
+   "hint": "AI对话"
+  },
+  "claude": {
+   "cat": "ai",
+   "hint": "AI对话"
+  },
+  "copilot": {
+   "cat": "ai",
+   "hint": "AI编程"
+  },
+  "perplexity": {
+   "cat": "ai",
+   "hint": "AI搜索"
+  },
+  "gemini": {
+   "cat": "ai",
+   "hint": "AI对话"
+  },
+  "cursor": {
+   "cat": "ai",
+   "hint": "AI编程"
+  },
+  "windsurf": {
+   "cat": "ai",
+   "hint": "AI编程"
+  },
+  "trae": {
+   "cat": "ai",
+   "hint": "AI编程"
+  },
+  "lm studio": {
+   "cat": "ai",
+   "hint": "本地大模型"
+  },
+  "ollama": {
+   "cat": "ai",
+   "hint": "本地大模型"
+  },
+  "chatwise": {
+   "cat": "ai",
+   "hint": "AI对话"
+  },
+  "lobe chat": {
+   "cat": "ai",
+   "hint": "AI对话"
+  },
+  "draw things": {
+   "cat": "aipic",
+   "hint": "AI绘图"
+  },
+  "comfyui": {
+   "cat": "aipic",
+   "hint": "AI绘图"
+  },
+  "runway": {
+   "cat": "aipic",
+   "hint": "AI视频"
+  },
+  "midjourney": {
+   "cat": "aipic",
+   "hint": "AI绘图"
+  },
+  "iina": {
+   "cat": "video",
+   "hint": "视频播放器"
+  },
+  "vlc": {
+   "cat": "video",
+   "hint": "视频播放器"
+  },
+  "quicktime": {
+   "cat": "video",
+   "hint": "视频播放器"
+  },
+  "腾讯视频": {
+   "cat": "video",
+   "hint": "在线视频"
+  },
+  "爱奇艺": {
+   "cat": "video",
+   "hint": "在线视频"
+  },
+  "优酷": {
+   "cat": "video",
+   "hint": "在线视频"
+  },
+  "bilibili": {
+   "cat": "video",
+   "hint": "在线视频"
+  },
+  "youtube": {
+   "cat": "video",
+   "hint": "在线视频"
+  },
+  "netflix": {
+   "cat": "video",
+   "hint": "在线视频"
+  },
+  "mx player": {
+   "cat": "video",
+   "hint": "视频播放器"
+  },
+  "nplayer": {
+   "cat": "video",
+   "hint": "视频播放器"
+  },
+  "infuse": {
+   "cat": "video",
+   "hint": "视频播放器"
+  },
+  "网易云音乐": {
+   "cat": "music",
+   "hint": "音乐播放器"
+  },
+  "qq音乐": {
+   "cat": "music",
+   "hint": "音乐播放器"
+  },
+  "spotify": {
+   "cat": "music",
+   "hint": "音乐播放器"
+  },
+  "apple music": {
+   "cat": "music",
+   "hint": "音乐播放器"
+  },
+  "酷狗音乐": {
+   "cat": "music",
+   "hint": "音乐播放器"
+  },
+  "garageband": {
+   "cat": "music",
+   "hint": "音乐制作"
+  },
+  "logic pro": {
+   "cat": "music",
+   "hint": "音乐制作"
+  },
+  "audition": {
+   "cat": "music",
+   "hint": "音频编辑"
+  },
+  "lyricsx": {
+   "cat": "music",
+   "hint": "歌词显示"
+  },
+  "photoshop": {
+   "cat": "pic",
+   "hint": "图像编辑"
+  },
+  "illustrator": {
+   "cat": "pic",
+   "hint": "矢量设计"
+  },
+  "affinity photo": {
+   "cat": "pic",
+   "hint": "图像编辑"
+  },
+  "affinity designer": {
+   "cat": "pic",
+   "hint": "矢量设计"
+  },
+  "pixelmator": {
+   "cat": "pic",
+   "hint": "图像编辑"
+  },
+  "sketch": {
+   "cat": "pic",
+   "hint": "UI设计"
+  },
+  "figma": {
+   "cat": "pic",
+   "hint": "UI设计"
+  },
+  "canva": {
+   "cat": "pic",
+   "hint": "平面设计"
+  },
+  "lightroom": {
+   "cat": "pic",
+   "hint": "照片后期"
+  },
+  "capture one": {
+   "cat": "pic",
+   "hint": "照片后期"
+  },
+  "acorn": {
+   "cat": "pic",
+   "hint": "图像编辑"
+  },
+  "blender": {
+   "cat": "3d",
+   "hint": "3D建模"
+  },
+  "maya": {
+   "cat": "3d",
+   "hint": "3D建模"
+  },
+  "autocad": {
+   "cat": "3d",
+   "hint": "CAD制图"
+  },
+  "fusion 360": {
+   "cat": "3d",
+   "hint": "CAD建模"
+  },
+  "sketchup": {
+   "cat": "3d",
+   "hint": "3D建模"
+  },
+  "cura": {
+   "cat": "3d",
+   "hint": "3D切片"
+  },
+  "bambu studio": {
+   "cat": "3d",
+   "hint": "3D切片"
+  },
+  "prusaslicer": {
+   "cat": "3d",
+   "hint": "3D切片"
+  },
+  "notion": {
+   "cat": "note",
+   "hint": "笔记知识库"
+  },
+  "obsidian": {
+   "cat": "note",
+   "hint": "笔记知识库"
+  },
+  "evernote": {
+   "cat": "note",
+   "hint": "笔记"
+  },
+  "印象笔记": {
+   "cat": "note",
+   "hint": "笔记"
+  },
+  "bear": {
+   "cat": "note",
+   "hint": "笔记"
+  },
+  "typora": {
+   "cat": "note",
+   "hint": "Markdown编辑"
+  },
+  "备忘录": {
+   "cat": "note",
+   "hint": "笔记"
+  },
+  "pdf expert": {
+   "cat": "note",
+   "hint": "PDF阅读"
+  },
+  "acrobat": {
+   "cat": "note",
+   "hint": "PDF编辑"
+  },
+  "zotero": {
+   "cat": "note",
+   "hint": "文献管理"
+  },
+  "xmind": {
+   "cat": "note",
+   "hint": "思维导图"
+  },
+  "mindnode": {
+   "cat": "note",
+   "hint": "思维导图"
+  },
+  "calibre": {
+   "cat": "note",
+   "hint": "电子书管理"
+  },
+  "readera": {
+   "cat": "note",
+   "hint": "电子书阅读"
+  },
+  "微信读书": {
+   "cat": "note",
+   "hint": "电子书阅读"
+  },
+  "微信": {
+   "cat": "chat",
+   "hint": "即时通讯"
+  },
+  "wechat": {
+   "cat": "chat",
+   "hint": "即时通讯"
+  },
+  "企业微信": {
+   "cat": "chat",
+   "hint": "企业协作"
+  },
+  "飞书": {
+   "cat": "chat",
+   "hint": "企业协作"
+  },
+  "lark": {
+   "cat": "chat",
+   "hint": "企业协作"
+  },
+  "钉钉": {
+   "cat": "chat",
+   "hint": "企业协作"
+  },
+  "slack": {
+   "cat": "chat",
+   "hint": "团队沟通"
+  },
+  "teams": {
+   "cat": "chat",
+   "hint": "团队沟通"
+  },
+  "telegram": {
+   "cat": "chat",
+   "hint": "即时通讯"
+  },
+  "discord": {
+   "cat": "chat",
+   "hint": "社群语音"
+  },
+  "qq": {
+   "cat": "chat",
+   "hint": "即时通讯"
+  },
+  "mail": {
+   "cat": "chat",
+   "hint": "邮件"
+  },
+  "outlook": {
+   "cat": "chat",
+   "hint": "邮件"
+  },
+  "spark": {
+   "cat": "chat",
+   "hint": "邮件"
+  },
+  "foxmail": {
+   "cat": "chat",
+   "hint": "邮件"
+  },
+  "腾讯会议": {
+   "cat": "remote",
+   "hint": "视频会议"
+  },
+  "zoom": {
+   "cat": "remote",
+   "hint": "视频会议"
+  },
+  "teamviewer": {
+   "cat": "remote",
+   "hint": "远程控制"
+  },
+  "anydesk": {
+   "cat": "remote",
+   "hint": "远程控制"
+  },
+  "todesk": {
+   "cat": "remote",
+   "hint": "远程控制"
+  },
+  "向日葵": {
+   "cat": "remote",
+   "hint": "远程控制"
+  },
+  "rustdesk": {
+   "cat": "remote",
+   "hint": "远程控制"
+  },
+  "microsoft remote desktop": {
+   "cat": "remote",
+   "hint": "远程桌面"
+  },
+  "visual studio code": {
+   "cat": "dev",
+   "hint": "代码编辑"
+  },
+  "vscode": {
+   "cat": "dev",
+   "hint": "代码编辑"
+  },
+  "xcode": {
+   "cat": "dev",
+   "hint": "开发IDE"
+  },
+  "terminal": {
+   "cat": "dev",
+   "hint": "终端"
+  },
+  "iterm2": {
+   "cat": "dev",
+   "hint": "终端"
+  },
+  "warp": {
+   "cat": "dev",
+   "hint": "终端"
+  },
+  "sublime text": {
+   "cat": "dev",
+   "hint": "代码编辑"
+  },
+  "jetbrains": {
+   "cat": "dev",
+   "hint": "开发IDE"
+  },
+  "pycharm": {
+   "cat": "dev",
+   "hint": "Python IDE"
+  },
+  "webstorm": {
+   "cat": "dev",
+   "hint": "前端IDE"
+  },
+  "intellij": {
+   "cat": "dev",
+   "hint": "Java IDE"
+  },
+  "goland": {
+   "cat": "dev",
+   "hint": "Go IDE"
+  },
+  "docker": {
+   "cat": "dev",
+   "hint": "容器"
+  },
+  "orbstack": {
+   "cat": "dev",
+   "hint": "容器/虚拟机"
+  },
+  "postman": {
+   "cat": "dev",
+   "hint": "API调试"
+  },
+  "sourcetree": {
+   "cat": "dev",
+   "hint": "Git客户端"
+  },
+  "github desktop": {
+   "cat": "dev",
+   "hint": "Git客户端"
+  },
+  "fig": {
+   "cat": "dev",
+   "hint": "SSH管理"
+  },
+  "sidekick": {
+   "cat": "dev",
+   "hint": "侧载"
+  },
+  "sideloadly": {
+   "cat": "dev",
+   "hint": "侧载"
+  },
+  "altstore": {
+   "cat": "dev",
+   "hint": "侧载"
+  },
+  "cleenmyMac": {
+   "cat": "clean",
+   "hint": "系统清理"
+  },
+  "cleanmymac": {
+   "cat": "clean",
+   "hint": "系统清理"
+  },
+  "appcleaner": {
+   "cat": "clean",
+   "hint": "卸载清理"
+  },
+  "ccleaner": {
+   "cat": "clean",
+   "hint": "系统清理"
+  },
+  "腾讯电脑管家": {
+   "cat": "clean",
+   "hint": "系统清理"
+  },
+  "系统设置": {
+   "cat": "sys",
+   "hint": "系统设置"
+  },
+  "activity monitor": {
+   "cat": "sys",
+   "hint": "活动监视器"
+  },
+  "logi options+": {
+   "cat": "sys",
+   "hint": "鼠标键盘驱动"
+  },
+  "openlogi": {
+   "cat": "sys",
+   "hint": "鼠标键盘驱动"
+  },
+  "karabiner": {
+   "cat": "sys",
+   "hint": "键盘映射"
+  },
+  "linearmouse": {
+   "cat": "sys",
+   "hint": "鼠标增强"
+  },
+  "little snitch": {
+   "cat": "sys",
+   "hint": "防火墙"
+  },
+  "puremac": {
+   "cat": "sys",
+   "hint": "系统清理"
+  },
+  "计算器": {
+   "cat": "life",
+   "hint": "计算器"
+  },
+  "日历": {
+   "cat": "life",
+   "hint": "日历"
+  },
+  "天气": {
+   "cat": "life",
+   "hint": "天气"
+  },
+  "地图": {
+   "cat": "life",
+   "hint": "地图"
+  },
+  "STEAM": {
+   "cat": "life",
+   "hint": "游戏平台"
+  },
+  "epic games": {
+   "cat": "life",
+   "hint": "游戏平台"
+  }
+ },
+ "keywords": [
+  {
+   "any": [
+    "browser",
+    "chrome",
+    "firefox",
+    "safari"
+   ],
+   "cat": "net",
+   "hint": "浏览器"
+  },
+  {
+   "any": [
+    "terminal",
+    "iterm",
+    "console",
+    "shell",
+    "warp"
+   ],
+   "cat": "dev",
+   "hint": "终端"
+  },
+  {
+   "any": [
+    "code",
+    "studio",
+    "ide",
+    "xcode",
+    "jetbrains"
+   ],
+   "cat": "dev",
+   "hint": "代码编辑"
+  },
+  {
+   "any": [
+    "shot",
+    "screenshot",
+    "capture",
+    "snip",
+    "录屏"
+   ],
+   "cat": "shot",
+   "hint": "截图"
+  },
+  {
+   "any": [
+    "music",
+    "audio",
+    "音乐",
+    "音频"
+   ],
+   "cat": "music",
+   "hint": "音乐"
+  },
+  {
+   "any": [
+    "video",
+    "player",
+    "视频",
+    "播放"
+   ],
+   "cat": "video",
+   "hint": "视频播放器"
+  },
+  {
+   "any": [
+    "photo",
+    "image",
+    "design",
+    "画",
+    "图"
+   ],
+   "cat": "pic",
+   "hint": "图像编辑"
+  },
+  {
+   "any": [
+    "translate",
+    "dict",
+    "翻译",
+    "词典"
+   ],
+   "cat": "input",
+   "hint": "翻译"
+  },
+  {
+   "any": [
+    "note",
+    "note",
+    "笔记",
+    "文档"
+   ],
+   "cat": "note",
+   "hint": "笔记"
+  },
+  {
+   "any": [
+    "disk",
+    "drive",
+    "cloud",
+    "云盘",
+    "同步"
+   ],
+   "cat": "file",
+   "hint": "云盘同步"
+  },
+  {
+   "any": [
+    "clean",
+    "uninstall",
+    "卸载",
+    "清理"
+   ],
+   "cat": "clean",
+   "hint": "清理"
+  },
+  {
+   "any": [
+    "chat",
+    "message",
+    "通讯",
+    "聊天"
+   ],
+   "cat": "chat",
+   "hint": "通讯"
+  },
+  {
+   "any": [
+    "remote",
+    "vnc",
+    "远程"
+   ],
+   "cat": "remote",
+   "hint": "远程控制"
+  }
+ ]
+}

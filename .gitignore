@@ -1,0 +1,51 @@
+# Build output
+dist/
+*.zip
+*.sha256
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Local user data — never commit
+appmeta.json
+groups.json
+usage.json
+overrides.json
+settings.json
+purpose_map.json
+desc_candidates.json
+icons/
+server.log
+*.corrupt-*
+
+# Local release config / secrets
+config.json
+.env
+*.p12
+*.cer
+*.mobileprovision
+
+# macOS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# 本机私有/过程文件，不入库
+*.bak*
+*.bak-*
+_backup*/
+_app_backup_release/
+_release_backup/
+AppIcon-deck.icns
+AppIcon-old.icns
+AppIcon.iconset/
+launchdeck-icon*.png
+launchdeck-icon*.miora
+icon-preview.png
+applogo-1024.png
+applogo-nobg.png
+/wxpay_qr.png
+com.ivan.launchpanel.plist
+README-交接说明.md
+first_enrich_done

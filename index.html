@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="launchbloom-token" content="__LAUNCHBLOOM_TOKEN__">
+<title>发射台 · 应用分组</title>
+<style>
+:root{
+  --bg:rgba(246,246,248,.90); --panel:rgba(255,255,255,.72); --panel2:rgba(232,232,237,.85);
+  --tx:#1d1d1f; --mu:#6e6e73; --bd:rgba(0,0,0,.10); --bd2:rgba(0,0,0,.16);
+  --ac:#0071e3; --red:#ff3b30; --shadow:0 8px 28px rgba(0,0,0,.10);
+  --header:rgba(246,246,248,.72);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:rgba(28,28,30,.90); --panel:rgba(44,44,46,.72); --panel2:rgba(58,58,60,.85);
+    --tx:#f5f5f7; --mu:#98989d; --bd:rgba(255,255,255,.10); --bd2:rgba(255,255,255,.20);
+    --ac:#0a84ff; --red:#ff453a; --shadow:0 10px 32px rgba(0,0,0,.38);
+    --header:rgba(28,28,30,.68);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;
+  min-height:100vh;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit}
+header{position:sticky;top:0;z-index:30;background:var(--header);
+  backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);
+  border-bottom:1px solid var(--bd);padding:10px 14px 10px 78px;display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
+/* 品牌小 logo：跟在花体英文名右侧，无框 */
+.brandlogo{height:34px;width:34px;flex:none;cursor:default;-webkit-user-drag:none}
+/* 自绘悬浮提示：应用名称 + 功能 + 备注，跟随鼠标 */
+.jtip{position:fixed;z-index:9999;pointer-events:none;max-width:280px;white-space:pre-line;
+  background:var(--panel2);border:1px solid var(--bd);border-radius:9px;box-shadow:0 4px 16px rgba(0,0,0,.18);
+  padding:7px 11px;font-size:12px;line-height:1.5;color:var(--tx);opacity:0;transition:opacity .12s}
+.jtip.show{opacity:1}
+.jtip b{display:block;font-size:13px;margin-bottom:2px}
+h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px;white-space:nowrap;user-select:none;-webkit-user-select:none;cursor:default}
+/* 品牌花体英文名（去图标、去中文） */
+h1.wordmark{font-family:"Snell Roundhand","Savoye LET","Brush Script MT",cursive;
+  font-size:23px;font-weight:600;letter-spacing:.5px;line-height:1}
+h1 small{font-size:12px;color:var(--mu);font-weight:400;margin-left:7px}
+/* 连点 4 次解锁时，标题区不允许出现文本选中/焦点高亮 */
+h1,h1 *{user-select:none;-webkit-user-select:none}
+h1::selection,h1 *::selection{background:transparent;color:inherit}
+/* 隐藏分组：解锁后卡片模糊显示，点进去才看清（锁定时完全不可见） */
+.folder.secret-blurred{filter:blur(5px);opacity:.82}
+.folder.secret-blurred:hover{filter:blur(1.5px);opacity:1;border-color:var(--ac)}
+.spacer{flex:1}
+.searchwrap{position:relative;width:300px;max-width:46vw;flex:1 1 200px;min-width:170px}
+/* 搜索范围徽章：表示检索是在全部 N 个应用里进行 */
+.appcount{position:absolute;left:30px;top:50%;transform:translateY(-50%);
+  font-size:11px;color:var(--mu);pointer-events:none;white-space:nowrap;z-index:1;
+  padding-right:8px;border-right:1px solid var(--bd)}
+.searchwrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--mu);pointer-events:none}
+.searchwrap kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mu);
+  font:11px -apple-system,sans-serif;border:1px solid var(--bd);border-bottom-width:2px;border-radius:5px;padding:1px 5px;pointer-events:none}
+.search{width:100%;background:var(--panel);border:1px solid var(--bd);border-radius:999px;color:var(--tx);
+  padding:8px 42px 8px 90px;font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s}
+.search::placeholder{color:var(--mu)}
+.search:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 28%,transparent)}
+.btn{background:var(--panel2);border:1px solid var(--bd);color:var(--tx);border-radius:999px;
+  padding:7px 14px;font-size:13px;cursor:pointer;white-space:nowrap;transition:background .15s,transform .1s}
+.btn:hover{border-color:var(--bd2)}
+/* 图标-only：设置开关或窗口太窄时，按钮文字隐藏只留图标 */
+header.icons-only .btn .txt,header.narrow .btn .txt{display:none}
+header.icons-only .btn,header.narrow .btn{padding:7px 11px}
+/* 设置齿轮：正圆形底框，与其他按钮视觉平衡 */
+#settingsBtn{font-size:17px;width:34px;height:34px;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:none}
+/* 三个操作按钮间距收紧，给搜索框让位 */
+#newgroup,#sortfolders,#rescan{margin-right:-7px}
+.btn:active{transform:scale(.97)}
+.btn:disabled,.search:disabled{opacity:.45;cursor:default;transform:none}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+.btn.danger{color:var(--red)}
+.btn.seg{padding:5px 11px;font-size:12px}
+.btn.seg.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.wrap{max-width:1600px;margin:0 auto;padding:15px 26px 32px}
+.lvkey{display:flex;gap:13px;font-size:11.5px;color:var(--mu);flex-wrap:wrap;align-items:center;margin:2px 2px 13px}
+.lvkey i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.lvkey .note{opacity:.75}
+.crumb{display:inline-flex;align-items:center;gap:7px;color:var(--tx);font-size:14px;font-weight:600;
+  margin:0 0 16px;cursor:pointer;background:var(--panel);border:1px solid var(--bd);border-radius:999px;
+  padding:8px 16px 8px 11px;transition:.15s;user-select:none}
+.crumb:hover{border-color:var(--bd2);transform:translateX(-2px)}
+.crumb .arrow{font-size:20px;line-height:1;color:var(--ac)}
+.title{font-size:15px;color:var(--mu);margin:24px 0 13px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.title .cnt{font-size:12px;color:var(--mu);font-weight:500;background:var(--panel2);padding:1px 8px;border-radius:999px}
+.title .segwrap{margin-left:auto;display:flex;gap:6px}
+
+/* 分组卡片：图标在左、名称在右（用户定稿，不要改成上下叠压） */
+.folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:11px}
+.folder{background:var(--panel);border:1px solid var(--bd);border-radius:18px;padding:12px 12px 10px;cursor:pointer;
+  transition:transform .16s,border-color .16s,box-shadow .16s;position:relative;min-height:116px;
+  display:flex;flex-direction:column;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.folder:hover{border-color:var(--bd2);transform:translateY(-2px);box-shadow:var(--shadow)}
+.folder.dragover{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 35%,transparent)}
+/* 分组排序模式 */
+.folder.sortable{cursor:grab}
+.folder.sortable:active{cursor:grabbing}
+.folder.sorting{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 30%,transparent)}
+.folder.folder-dragover{outline:2px dashed var(--ac);outline-offset:2px}
+body.sorting-mode .btn#sortfolders{background:var(--ac);border-color:var(--ac);color:#fff}
+body.sorting-mode .folder{opacity:.92}
+.folder.kbd-focus,.app.kbd-focus{outline:2px solid var(--ac);outline-offset:2px}
+.fhead{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.ficon{font-size:44px;line-height:1;flex-shrink:0;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
+.fname-big{font-size:24px;font-weight:800;line-height:1.15;color:var(--tx);word-break:break-word;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;letter-spacing:.2px}
+.fmeta{display:flex;align-items:center;gap:7px;margin-top:9px;min-height:22px}
+.fminis{display:flex;gap:3px;overflow:hidden;flex:1;min-width:0;height:22px}
+.fminis .mini{width:22px;height:22px;object-fit:contain;border-radius:5px;flex-shrink:0}
+.fminis .mini.more{background:var(--panel2);color:var(--mu);font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+/* 超过 4 个应用：鼠标在卡片上方区域滚动，移到图标排则暂停（停在原地便于点击） */
+.fminis-track{display:flex;gap:3px;flex-shrink:0;min-width:max-content}
+.folder.marquee .fminis-track{animation:marquee 9s linear infinite;animation-play-state:paused}
+.folder.marquee.mq-run .fminis-track{animation-play-state:running}
+.folder.marquee:has(.fhead:hover) .fminis-track{animation-play-state:running}
+.fminis .mini[data-mini]{cursor:pointer;transition:transform .1s,filter .1s}
+.fminis .mini[data-mini]:hover{transform:scale(1.18);filter:brightness(1.2);position:relative;z-index:2}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.fcount{margin-left:auto;font-size:11px;color:var(--mu);background:var(--panel2);border-radius:999px;padding:1px 8px;flex-shrink:0}
+.fmenu{position:absolute;top:8px;right:8px;opacity:0;background:var(--panel2);border:1px solid var(--bd);
+  border-radius:999px;width:26px;height:22px;font-size:13px;cursor:pointer;color:var(--mu);line-height:1}
+.folder:hover .fmenu,.folder:focus-within .fmenu{opacity:1}
+
+/* 应用卡片：图标 + 名称 + 一行用途 + 频次标记 */
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:13px}
+.app{background:var(--panel);border:1px solid var(--bd);border-radius:18px;padding:15px 10px 12px;text-align:center;
+  cursor:pointer;transition:transform .14s,border-color .14s,box-shadow .14s;position:relative;user-select:none}
+.app:hover{border-color:var(--bd2);transform:translateY(-2px);box-shadow:var(--shadow)}
+.app:active{cursor:grabbing}
+.app.dragging{opacity:.4}
+.app.dragover{box-shadow:inset 3px 0 0 var(--ac)}
+.app.launching .appicon{animation:pop .32s ease}
+@keyframes pop{40%{transform:scale(1.14)}}
+.appicon{width:56px;height:56px;object-fit:contain;margin:0 auto 8px;display:block;filter:drop-shadow(0 4px 7px rgba(0,0,0,.22))}
+.appicon.ph{background:var(--panel2);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:27px}
+.appname{font-size:13px;font-weight:600;line-height:1.3;word-break:break-word;max-height:34px;overflow:hidden}
+.appdesc{font-size:11px;line-height:1.45;color:var(--mu);margin-top:4px;min-height:32px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lvdot{position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;
+  box-shadow:0 0 0 2px var(--panel);transition:background .3s}
+.lvlabel{display:inline-block;margin-top:7px;font-size:10px;font-weight:600;line-height:1;
+  padding:3px 7px;border-radius:999px;color:var(--lvc);
+  background:color-mix(in srgb,var(--lvc) 15%,transparent);transition:color .3s,background .3s}
+.removex{position:absolute;top:7px;left:7px;width:20px;height:20px;border-radius:50%;background:var(--panel2);
+  color:var(--mu);font-size:13px;line-height:19px;display:none;text-align:center;border:1px solid var(--bd)}
+.app:hover .removex{display:block}
+.removex:hover{background:var(--red);color:#fff}
+.empty{color:var(--mu);text-align:center;padding:48px 20px;font-size:14px;border:1px dashed var(--bd2);border-radius:18px}
+/* 字号设置：缩放主页面（header+内容区），弹窗/浮层保持原尺寸 */
+header,.wrap{zoom:var(--uizoom,1)}
+.toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,8px);background:var(--panel2);
+  border:1px solid var(--bd2);padding:10px 18px;border-radius:999px;font-size:13px;z-index:99;opacity:0;
+  transition:.25s;pointer-events:none;box-shadow:var(--shadow);backdrop-filter:blur(16px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.42);display:none;align-items:center;justify-content:center;z-index:50;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.modal.on{display:flex}
+.mbox{background:var(--panel);border:1px solid var(--bd2);border-radius:20px;padding:23px;width:min(430px,92vw);box-shadow:var(--shadow)}
+.mbox h3{margin:0 0 6px;font-size:17px}
+.mbox .sub{font-size:12px;color:var(--mu);line-height:1.6}
+.mbox label{font-size:12px;color:var(--mu);display:block;margin:13px 0 5px}
+.mbox input,.mbox textarea{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:10px;color:var(--tx);
+  padding:9px 11px;font-size:14px;outline:none;font-family:inherit;resize:vertical}
+.mbox input:focus,.mbox textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 28%,transparent)}
+.emojirow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:200px;overflow-y:auto;padding:2px}
+.emojirow span{font-size:22px;width:37px;height:37px;line-height:37px;text-align:center;border-radius:10px;cursor:pointer;background:var(--bg);border:1px solid transparent}
+.emojirow span.sel{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,transparent)}
+.mact{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+.ctxmenu{position:fixed;display:none;z-index:80;min-width:228px;max-height:82vh;overflow:auto;
+  background:var(--panel2);border:1px solid var(--bd2);border-radius:14px;padding:6px;box-shadow:var(--shadow);
+  backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px)}
+.ctxmenu.on{display:block}
+.ctxmenu .ctx-t{font-size:11.5px;font-weight:600;color:var(--mu);padding:6px 10px 7px;
+  border-bottom:1px solid var(--bd);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctxmenu .ctx-h{font-size:10.5px;color:var(--mu);padding:8px 10px 3px}
+.ctxmenu .ctx-i{padding:7px 10px;font-size:13px;border-radius:8px;cursor:pointer;white-space:nowrap;
+  display:flex;align-items:center;gap:8px}
+.ctxmenu .ctx-i:hover{background:var(--ac);color:#fff}
+.ctxmenu .ctx-i.cur{color:var(--mu);cursor:default}
+.ctxmenu .ctx-i.cur:hover{background:transparent;color:var(--mu)}
+.ctxmenu .ctx-i i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ctxmenu .ctx-sep{border-top:1px solid var(--bd);margin:5px 4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* 手动主题覆盖：html[data-theme=light|dark] 时压过系统偏好 */
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="light"]:root{--bg:rgba(246,246,248,.92);--panel:rgba(255,255,255,.76);--panel2:rgba(232,232,237,.86);--tx:#1d1d1f;--mu:#6e6e73;--bd:rgba(0,0,0,.10);--bd2:rgba(0,0,0,.16);--ac:#0071e3;--header:rgba(246,246,248,.74)}
+html[data-theme="dark"]{color-scheme:dark}
+html[data-theme="dark"]:root{--bg:rgba(28,28,30,.92);--panel:rgba(44,44,46,.76);--panel2:rgba(58,58,60,.86);--tx:#f5f5f7;--mu:#98989d;--bd:rgba(255,255,255,.10);--bd2:rgba(255,255,255,.20);--ac:#0a84ff;--header:rgba(28,28,30,.72)}
+/* 设置面板 */
+.setbody{display:grid;gap:16px;max-height:62vh;overflow:auto;padding-right:4px}
+.setsec{border:1px solid var(--bd);border-radius:12px;padding:13px 15px;background:var(--panel)}
+.setsec h4{margin:0 0 11px;font-size:13px;color:var(--mu);font-weight:600;letter-spacing:.4px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:9px 0}
+.setrow>label,.setrow>span.k{font-size:13px}
+.setrow .desc{font-size:11px;color:var(--mu);margin-top:2px}
+.segbtn{display:flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.segbtn[data-gwrap]{flex-wrap:wrap;overflow:visible}
+.segbtn button{border:0;background:transparent;color:var(--tx);padding:5px 12px;cursor:pointer;font-size:12px}
+.segbtn button.on{background:var(--ac);color:#fff}
+input[type=color]{width:38px;height:28px;border:1px solid var(--bd);border-radius:7px;background:none;padding:2px;cursor:pointer}
+input[type=number]{width:70px;border:1px solid var(--bd);border-radius:7px;background:var(--panel2);color:var(--tx);padding:5px 8px}
+.switch{position:relative;width:42px;height:24px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch i{position:absolute;inset:0;background:var(--bd2);border-radius:24px;transition:.2s;cursor:pointer}
+.switch i:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+i{background:var(--ac)}
+.switch input:checked+i:before{transform:translateX(18px)}
+.aboutlogo{font-size:40px;text-align:center;margin:6px 0}
+.aboutmeta{text-align:center;color:var(--mu);font-size:12px;line-height:1.9}
+.aboutmeta a{color:var(--ac);text-decoration:none}
+.donatebox{text-align:center;padding:14px;background:var(--panel2);border-radius:12px}
+.donatebox .coffee{font-size:26px}
+.donatebox p{margin:6px 0;font-size:12px;color:var(--mu)}
+</style></head><body>
+<header>
+<h1 id="brand" class="wordmark">LaunchBloom</h1>
+<img class="brandlogo" id="brandlogo" src="/applogo.png" alt="LaunchBloom" draggable="false">
+<div class="spacer"></div>
+<button class="btn pri" id="newgroup" disabled>+<span class="txt"> 新建分组</span></button>
+<button class="btn" id="sortfolders" disabled title="拖动文件夹卡片调整分组顺序">⇅<span class="txt"> 调整分组</span></button>
+<button class="btn" id="rescan" disabled title="扫描新装或卸载的应用">↻<span class="txt"> 刷新应用</span></button>
+<div class="searchwrap">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+<span class="appcount" id="appcount"></span>
+<input class="search" id="q" disabled placeholder="搜应用名 / 用途 / 标签…" autocomplete="off" spellcheck="false">
+<kbd>⌘F</kbd>
+</div>
+<button class="btn" id="settingsBtn" disabled title="设置 / 关于 / 捐赠 / 检查更新">⚙︎</button>
+</header>
+<div class="wrap">
+<div class="lvkey" id="lvkey"></div>
+<div id="view"></div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="ctxmenu" id="ctxmenu"></div>
+
+<div class="modal" id="modal"><div class="mbox">
+<h3 id="mtitle">新建分组</h3>
+<label>分组名称</label><input id="mname" placeholder="例如：每天必开">
+<label>选个图标</label><div class="emojirow" id="memoji"></div>
+<div class="mact"><button class="btn" id="mcancel">取消</button><button class="btn pri" id="msave">保存</button></div>
+</div></div>
+
+<div class="modal" id="pmodal"><div class="mbox">
+<h3 id="ptitle">编辑用途</h3>
+<div class="sub" id="psub"></div>
+<label>一句话用途（显示在应用名下方，搜索也能搜到）</label>
+<textarea id="ptext" rows="3" maxlength="200" placeholder="例如：截图 + 贴图 + OCR"></textarea>
+<div class="sub" style="margin-top:7px">留空保存 = 恢复默认用途。手写用途保存在 overrides.json，刷新应用不会被覆盖。</div>
+<div class="mact"><button class="btn" id="pcancel">取消</button><button class="btn pri" id="psave">保存</button></div>
+</div></div>
+
+<div class="modal" id="femodal"><div class="mbox" style="width:min(400px,88vw);text-align:center">
+<h3>正在联网补全应用描述</h3>
+<div class="sub" id="feText">首次启动检测到部分应用缺少功能备注，正在联网补全（Homebrew / App Store / GitHub / 官网），约需几十秒…</div>
+<div class="mact"><button class="btn" id="feclose">后台继续，先关闭</button></div>
+</div></div>
+
+<div class="modal" id="setmodal"><div class="mbox" style="width:min(560px,92vw)">
+<h3 id="settitle">设置</h3>
+<div class="setbody" id="setbody"></div>
+<div class="mact"><button class="btn" id="setcancel">关闭</button><button class="btn pri" id="setsave">保存设置</button></div>
+</div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const LV  = {1:'#ff453a',2:'#ff9f0a',3:'#ffd60a',4:'#0a84ff',5:'#8e8e93',6:'#636366'};
+const LVN = {1:'每天用',2:'常用',3:'偶尔用',4:'少用',5:'很少用',6:'几乎不用'};
+// 分组图标库：按主题分区（保持原有 20 个在最前，兼容旧分组数据）
+const EMOJI = [
+ // 常用
+ '📁','🔥','💼','🎮','🎵','🎬','🛠️','🧠','📚','🌐','🔧','⭐','💡','🏠','🚀','🎨','💻','📷','🧰','🗂️',
+ // 工作效率
+ '📈','📊','📅','✅','📝','📌','🖇️','🧮','🗃️','📋','🏁','⏰','💼','🖊️','🧾','📞','💬','✉️','📮','🖨️',
+ // 开发技术
+ '⌨️','🖥️','🧩','🤖','⚙️','🔋','🔌','📡','🛰️','🧪','🔬','💾','📀','🛡️','🔑','🔒','🧲','⚛️','🌀','🧬',
+ // 影音娱乐
+ '🎧','🎤','🎸','🎹','🥁','📻','📺','🎥','🎞️','🎭','🪄','🎪','🕹️','🎰','🧸','🎯','🎱','🎳','⚽','🏀',
+ // 生活日常
+ '🍜','☕','🍺','🍎','🥗','🍳','🍰','🛒','🧺','🧴','💊','🛏️','🚿','🧹','🌱','🌸','🌳','🐾','🐱','🐶',
+ // 出行地点
+ '🚗','🚲','✈️','🚄','🛳️','🧭','🗺️','🏝️','⛰️','🏕️','🌆','🏙️','🌍','⛱️','🚕','🚂','🛴','🛵','⛽','🅿️',
+ // 符号标识
+ '❤️','🔥','🌈','✨','⚡','🌙','☀️','☁️','❄️','💧','🔔','📣','🏷️','🪝','👑','🎁','🎊','🎗️','🔰','♻️'
+];
+const SECRET_ID='g_secret', SECRET_MS=15000; // 隐藏分组 ID / 自动隐藏毫秒
+let meta={apps:[],cats:[]}, groups={groups:[],hidden:[]};
+let cur=null, dragPath=null, pendingMovePath=null, purposePath=null;
+let sortMode=localStorage.getItem('lp-sort')||'manual'; // manual | freq | name
+let secretUnlocked=false, secretTimer=null, tapCount=0, tapTimer=null;
+let sortFoldersMode=false, folderDragId=null; // 分组排序模式 / 正在拖动的分组 id
+let settings=null, aboutInfo=null, settingsDraft=null; // 设置 / 关于信息 / 设置草稿
+let appReady=false, rescanning=false;
+const launchingPaths=new Set();
+let saveQueue=Promise.resolve();
+const API_TOKEN=(document.querySelector('meta[name="launchbloom-token"]')||{}).content||'';
+const HOTKEY_MODS=[['shift','⇧ Shift'],['control','⌃ Control'],['option','⌥ Option'],['command','⌘ Command'],['function','fn']];
+const CORNERS=[['top-left','左上角'],['top-right','右上角'],['bottom-left','左下角'],['bottom-right','右下角']];
+
+// ---------- 首启联网补全（只自动跑一次） ----------
+let fePollTimer=null;
+function maybeFirstEnrich(){
+  api('/api/firstenrich').then(st=>{
+    if(!st||!st.ok||!st.needed) return;
+    api('/api/firstenrich',{start:1}).catch(()=>{});
+    $('#femodal').classList.add('on');
+    pollFirstEnrich();
+  }).catch(()=>{});
+}
+function pollFirstEnrich(){
+  clearInterval(fePollTimer);
+  fePollTimer=setInterval(()=>{
+    api('/api/firstenrich').then(st=>{
+      if(!st||!st.ok) return;
+      if(st.status==='done'){
+        clearInterval(fePollTimer);
+        $('#femodal').classList.remove('on');
+        if(st.added>0) toast(`已为 ${st.added} 个应用联网补全描述`);
+        else if(st.error) toast('联网补全未成功：'+st.error);
+        render();
+      }
+    }).catch(()=>{});
+  },2000);
+}
+$('#feclose').onclick=()=>$('#femodal').classList.remove('on');
+// 鼠标进入 logo 立即取消拖拽态，四击手势不被窗口拖拽吞掉
+$('#brandlogo').addEventListener('mouseenter',()=>{try{window.webkit.messageHandlers.launchpad.postMessage('drag:0')}catch(_){}}); // 补全后台继续，完成时 toast
+
+// ---------- 自绘悬浮提示（WKWebView 原生 title 不可靠） ----------
+let tipEl=null,tipTimer=null,tipCur=null;
+function hideTip(){
+  clearTimeout(tipTimer);tipTimer=null;
+  if(tipEl){tipEl.classList.remove('show');const el=tipEl;setTimeout(()=>el.remove(),150);tipEl=null}
+  tipCur=null;
+}
+function showTipFor(el,x,y){
+  const txt=el.dataset.tip;if(!txt)return;
+  if(tipCur===el){moveTip(x,y);return}
+  hideTip();tipCur=el;
+  tipTimer=setTimeout(()=>{
+    const t=document.createElement('div');t.className='jtip';
+    const lines=txt.split('\n');
+    t.innerHTML='<b>'+lines[0]+'</b>'+lines.slice(1).join('<br>');
+    document.body.appendChild(t);tipEl=t;moveTip(x,y);
+    requestAnimationFrame(()=>t.classList.add('show'));
+  },220);
+}
+function moveTip(x,y){
+  if(!tipEl)return;const r=tipEl.getBoundingClientRect();
+  let nx=x+14,ny=y+16;
+  if(nx+r.width>innerWidth-8)nx=x-r.width-10;
+  if(ny+r.height>innerHeight-8)ny=y-r.height-10;
+  tipEl.style.left=Math.max(4,nx)+'px';tipEl.style.top=Math.max(4,ny)+'px';
+}
+document.addEventListener('mouseover',e=>{
+  const el=e.target.closest('.app[data-tip],.mini[data-tip]');
+  if(el)showTipFor(el,e.clientX,e.clientY);else hideTip();
+},true);
+document.addEventListener('mousedown',hideTip,true);
+document.addEventListener('scroll',hideTip,true);
+
+// ---------- 走马灯：卡片上半区悬停滚动，移到图标排停止 ----------
+let mqCard=null;
+document.addEventListener('mousemove',e=>{
+  const f=e.target.closest&&e.target.closest('.folder.marquee');
+  if(!f){if(mqCard){mqCard.classList.remove('mq-run');mqCard=null}return}
+  if(e.target.closest('.fminis')){f.classList.remove('mq-run');if(mqCard===f)mqCard=null;return}
+  const r=f.getBoundingClientRect();
+  const top=(e.clientY-r.top)<r.height*0.55;   // 上端约 55% 区域为滚动触发区
+  f.classList.toggle('mq-run',top);
+  mqCard=top?f:null;
+},true);
+
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1900)}
+function appByPath(p){return meta.apps.find(a=>a.path===p)}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function api(path,body){
+  const headers={'X-LaunchBloom-Token':API_TOKEN};
+  const opts={headers};
+  if(body!==undefined){
+    opts.method='POST';
+    headers['Content-Type']='application/json';
+    opts.body=JSON.stringify(body);
+  }
+  const r=await fetch(path,opts);
+  const text=await r.text();
+  let data=null;
+  if(text){
+    try{data=JSON.parse(text)}catch(e){throw new Error(`本地服务返回了无法解析的数据（HTTP ${r.status}）`)}
+  }
+  if(!r.ok){
+    const msg=(data&&(data.error||data.message))||`请求失败（HTTP ${r.status}）`;
+    const err=new Error(msg); err.status=r.status; err.data=data; throw err;
+  }
+  return data;
+}
+function safeHttpsUrl(u){
+  try{const url=new URL(String(u||''));return url.protocol==='https:'?url.href:'#'}catch(e){return '#'}
+}
+function compareVersions(a,b){
+  const pa=String(a||'').trim().replace(/^v/i,'').split(/[.-]/).map(x=>parseInt(x,10)||0);
+  const pb=String(b||'').trim().replace(/^v/i,'').split(/[.-]/).map(x=>parseInt(x,10)||0);
+  for(let i=0;i<Math.max(pa.length,pb.length);i++){
+    const d=(pa[i]||0)-(pb[i]||0);
+    if(d)return d;
+  }
+  return 0;
+}
+function setControlsEnabled(on){
+  ['newgroup','sortfolders','rescan','q','settingsBtn'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=!on});
+}
+function usageText(a){
+  const u=a.usage||{count:0,score:0};
+  const last=u.last?new Date(u.last*1000).toLocaleDateString('zh-CN'):'从未从这里启动';
+  return `${LVN[a.lv]} · 已启动 ${u.count} 次 · 上次 ${last}`;
+}
+
+function applyTheme(source){
+  const cfg=source||settings;
+  const t=(cfg&&cfg.theme)||'auto';
+  if(t==='auto')document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme',t);
+  const root=document.documentElement;
+  if(cfg&&cfg.accent)root.style.setProperty('--ac',cfg.accent);
+  if(cfg&&cfg.fontColor)root.style.setProperty('--tx',cfg.fontColor);
+  else root.style.removeProperty('--tx');
+  if(cfg&&cfg.fontSize)root.style.setProperty('--uizoom',String((cfg.fontSize||14)/14));
+  else root.style.removeProperty('--uizoom');
+  if(cfg&&cfg.searchPlaceholder)$('#q').placeholder=cfg.searchPlaceholder;
+  document.querySelector('header').classList.toggle('icons-only',!!(cfg&&cfg.btnIconsOnly));
+  fitHeader();
+}
+
+async function waitUntilReady(){
+  for(;;){
+    try{
+      const ping=await api('/api/ping');
+      if(ping&&ping.ready)return ping;
+      if(ping&&ping.error&&!ping.scanning)throw new Error(ping.error);
+      $('#view').innerHTML='<div class="empty">正在扫描应用…<br>首次启动需要几秒钟，请稍候。</div>';
+    }catch(e){
+      if(e&&e.status&&e.status!==503)throw e;
+      $('#view').innerHTML='<div class="empty">正在启动本地服务并扫描应用…<br>请稍候。</div>';
+    }
+    await new Promise(resolve=>setTimeout(resolve,600));
+  }
+}
+async function init(){
+  setControlsEnabled(false);
+  $('#view').innerHTML='<div class="empty">正在扫描应用…<br>首次启动需要几秒钟，请稍候。</div>';
+  try{
+    await waitUntilReady();
+    const [m,g,s,a]=await Promise.all([api('/api/apps'),api('/api/groups'),api('/api/settings'),api('/api/about')]);
+    meta=m&&Array.isArray(m.apps)?m:{apps:[],cats:[]};
+    groups=g&&Array.isArray(g.groups)?g:{groups:[],hidden:[]};
+    if(!Array.isArray(groups.hidden))groups.hidden=[];
+    groups.groups.forEach(gr=>{if(!Array.isArray(gr.apps))gr.apps=[]});
+    settings=s||{}; aboutInfo=a; applyTheme();
+  }catch(e){
+    $('#view').innerHTML=`<div class="empty">连不上本地服务（127.0.0.1:8778）。<br>${esc(e.message||'请确认 server.py 正在运行，然后刷新窗口。')}</div>`;
+    return;
+  }
+  // 隐藏分组关闭时保留已有数据，只是不显示；开启且不存在时才创建。
+  // groups 为空可能只是用户主动删光普通分组，不能自动重建默认分组。
+  const secretOn=settings.secretGroup!==false;
+  if(secretOn&&!groups.groups.some(g=>g.id===SECRET_ID)){
+    groups.groups.push({id:SECRET_ID,name:'🙈 隐藏应用',icon:'🙈',apps:[]});
+    await save();
+  }
+  $('#appcount').textContent=`${meta.apps.length} Apps`;
+  $('#lvkey').innerHTML='标记颜色按真实启动频次自动更新：'
+    +Object.keys(LVN).map(k=>`<span><i style="background:${LV[k]}"></i>${LVN[k]}</span>`).join('')
+    +'<span class="note">常开变热，久不开变冷 · 右键应用可改用途 / 手动标记</span>';
+  appReady=true;
+  setControlsEnabled(true);
+  render();
+  maybeFirstEnrich();
+}
+// ---------- 设置 / 关于 / 捐赠 / 更新 ----------
+function seg(items,current,attr){
+  return '<div class="segbtn" data-attr="'+attr+'">'+items.map(([v,l])=>
+    `<button type="button" data-val="${v}" class="${current===v?'on':''}">${l}</button>`).join('')+'</div>';
+}
+function toggle(on,attr){
+  return `<label class="switch"><input type="checkbox" data-attr="${attr}" ${on?'checked':''}><i></i></label>`;
+}
+function setRow(label,control,desc){
+  return `<div class="setrow"><div><div class="k">${label}</div>${desc?`<div class="desc">${desc}</div>`:''}</div>${control}</div>`;
+}
+function renderSettings(){
+  const s=settingsDraft||settings;
+  if(!s)return;
+  $('#setbody').innerHTML=`
+  <div class="setsec"><h4>外观</h4>
+    ${setRow('主题模式',seg([['auto','跟随系统'],['light','浅色'],['dark','深色']],s.theme,'theme'),'手动切换后不再跟随系统')}
+    ${setRow('强调色',`<input type="color" data-attr="accent" value="${esc(s.accent||'#0071e3')}">`,'按钮、链接、开关的颜色')}
+    ${setRow('字体颜色',`<input type="color" data-attr="fontColor" value="${esc(s.fontColor||'#000000')}">${s.fontColor?' <button type="button" class="btn" data-clear="fontColor" style="padding:3px 8px">跟随主题</button>':''}`,'自定义文字颜色；留空跟随主题')}
+    ${setRow('字号',`<input type="number" data-attr="fontSize" min="11" max="20" value="${s.fontSize||14}">`,'整体界面字号（px）')}
+  </div>
+  <div class="setsec"><h4>热区快捷键</h4>
+    ${setRow('修饰键',seg(HOTKEY_MODS,(s.hotkeyModifiers||[])[0]||'shift','hotkeyMods'),'按住该键并把鼠标移到屏幕角落唤出面板')}
+    ${setRow('触发角落',seg(CORNERS,s.hotkeyCorner||'top-left','hotkeyCorner'),'四角任选；避开系统触发角')}
+    ${setRow('启用热区',toggle(s.hotkeyEnabled,'hotkeyEnabled'),'关闭后只能用全局快捷键 / Dock 图标唤出')}
+  </div>
+  <div class="setsec"><h4>全局快捷键</h4>
+    ${setRow('启用全局快捷键',toggle(s.globalHotkeyEnabled,'globalHotkeyEnabled'),'任何 App 前台下按快捷键都能唤出 / 隐藏面板')}
+    ${setRow('修饰键（可多选）','<div class="segbtn" data-gwrap>'+[['command','⌘ Command'],['shift','⇧ Shift'],['control','⌃ Control'],['option','⌥ Option']].map(([v,l])=>`<button type="button" data-gmod="${v}" class="${(s.globalModifiers||[]).includes(v)?'on':''}">${l}</button>`).join('')+'</div>','点击切换选中；⚠︎ 避免浏览器占用的组合（如 ⌘L 是地址栏）')}
+    ${setRow('主键',`<select data-attr="globalKey" style="padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--tx)">${['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z','0','1','2','3','4','5','6','7','8','9',' ','f1','f2','f3','f4','f5','f6','f7','f8','f9','f10','f11','f12','return','tab'].map(k=>`<option value="${k}" ${s.globalKey===k?'selected':''}>${k===' '?'Space':k.toUpperCase()}</option>`).join('')}</select>`,'与上面勾选的修饰键组合使用')}
+  </div>
+  <div class="setsec"><h4>功能开关</h4>
+    ${setRow('自动扫描新应用',toggle(s.autoRescan,'autoRescan'),'安装/卸载应用后自动刷新清单（FSEvents）')}
+    ${setRow('联网补全用途',toggle(s.enrichDescriptions!==false,'enrichDescriptions'),'完整刷新时把缺少用途的应用名发送给 Homebrew / Apple / GitHub 查询；关闭后纯本地')}
+    ${setRow('图标走马灯',toggle(s.marquee,'marquee'),'分组内图标过多时滚动显示')}
+    ${setRow('使用频率标记',toggle(s.frequencyColor,'frequencyColor'),'按真实启动频次显示颜色标记')}
+    ${setRow('隐藏分组',toggle(s.secretGroup,'secretGroup'),'连点顶部 logo 4 次解锁的私密分组')}
+    ${setRow('按钮只显示图标',toggle(s.btnIconsOnly,'btnIconsOnly'),'刷新 / 调整分组 / 新建分组仅显示图标；窗口太窄时也会自动切换')}
+  </div>
+  <div class="setsec"><h4>关于</h4>
+    <div class="aboutlogo">🚀</div>
+    <div class="aboutmeta">
+      <div style="font-size:15px;font-weight:600;color:var(--tx)">发射台 · LaunchBloom</div>
+      <div>版本 ${esc(aboutInfo?.version||'?')} · 本地运行，数据不出本机</div>
+      <div><a href="${esc(safeHttpsUrl(aboutInfo?.repo))}" target="_blank">GitHub 仓库</a> ·
+           <a href="#" id="checkUpdate">检查更新</a></div>
+      <div id="updateResult" style="margin-top:6px"></div>
+    </div>
+  </div>
+  <div class="setsec"><h4>支持</h4>
+    <div class="donatebox">
+        <div class="coffee">⭐ ☕</div>
+        <p>如果这个项目帮到了你，欢迎在 <a href="${esc(safeHttpsUrl(aboutInfo?.repo))}" target="_blank">GitHub</a> 上给颗 Star 并介绍给身边的朋友，如果能请作者喝杯咖啡更好了</p>
+        <a class="btn pri" href="${esc(safeHttpsUrl(aboutInfo?.donate))}" target="_blank" style="text-decoration:none;display:inline-block;margin-top:10px">去爱发电打赏</a>
+    </div>
+  </div>`;
+  bindSettings();
+}
+// WKWebView 不处理 target=_blank：所有外链转交系统默认浏览器
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a[target="_blank"]');
+  if(a){
+    e.preventDefault();
+    if(safeHttpsUrl(a.href)==='#')return;
+    try{window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.launchpad
+      ?window.webkit.messageHandlers.launchpad.postMessage('open:'+a.href)
+      :window.open(a.href,'_self');}catch(err){window.open(a.href,'_self');}
+  }
+},true);
+function bindSettings(){
+  $('#setbody').querySelectorAll('[data-attr]').forEach(el=>{
+    const attr=el.dataset.attr;
+    if(el.classList.contains('segbtn')){
+      el.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+        el.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+        b.classList.add('on');
+        if(attr==='theme')settingsDraft.theme=b.dataset.val;
+        else if(attr==='hotkeyMods')settingsDraft.hotkeyModifiers=[b.dataset.val];
+        else if(attr==='hotkeyCorner')settingsDraft.hotkeyCorner=b.dataset.val;
+        applyTheme(settingsDraft);
+      });
+    }else if(el.type==='checkbox') el.onchange=()=>{settingsDraft[attr]=el.checked};
+    else el.onchange=()=>{settingsDraft[attr]=el.type==='number'?parseInt(el.value||14):el.value;if(attr!=='fontSize')applyTheme(settingsDraft)};
+  });
+  $('#setbody').querySelectorAll('[data-gmod]').forEach(b=>b.onclick=()=>{
+    b.classList.toggle('on');
+    settingsDraft.globalModifiers=[...$('#setbody').querySelectorAll('[data-gmod].on')].map(x=>x.dataset.gmod);
+  });
+  $('#setbody').querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{
+    settingsDraft[b.dataset.clear]=''; applyTheme(settingsDraft); renderSettings();
+  });
+  const cu=$('#checkUpdate');
+  if(cu)cu.onclick=async e=>{
+    e.preventDefault();
+    $('#updateResult').textContent='正在检查…';
+    try{
+      const r=await api('/api/update');
+      $('#updateResult').innerHTML=r.ok
+        ?(r.latest&&compareVersions(r.latest,r.current)>0?`发现新版本 ${esc(r.latest)} · <a href="${esc(safeHttpsUrl(r.url))}" target="_blank">前往下载</a>`:`已是最新版本 ${esc(r.current)}`)
+        :`检查失败：${esc(r.error||'网络不可用')}`;
+    }catch(err){$('#updateResult').textContent='检查失败：'+(err.message||'网络不可用')}
+  };
+}
+function closeSettings(saveDraft){
+  $('#setmodal').classList.remove('on');
+  if(!saveDraft){settingsDraft=null;applyTheme(settings)}
+}
+$('#settingsBtn').onclick=()=>{
+  if(!appReady||!settings)return;
+  settingsDraft=JSON.parse(JSON.stringify(settings));
+  renderSettings();$('#setmodal').classList.add('on');
+};
+$('#setcancel').onclick=()=>closeSettings(false);
+$('#setmodal').onclick=e=>{if(e.target===$('#setmodal'))closeSettings(false)};
+$('#setsave').onclick=async()=>{
+  if(!settingsDraft)return;
+  const btn=$('#setsave'); btn.disabled=true;
+  try{
+    const r=await api('/api/settings',settingsDraft);
+    if(!r.ok)throw new Error(r.error||'保存失败');
+    settings=r.settings||settingsDraft;
+    settingsDraft=null;
+    if(settings.secretGroup===false){hideSecret(false)}
+    else if(!groups.groups.some(g=>g.id===SECRET_ID)){
+      groups.groups.push({id:SECRET_ID,name:'🙈 隐藏应用',icon:'🙈',apps:[]});
+      await save();
+    }
+    applyTheme(settings);render();closeSettings(true);toast('设置已保存');
+    try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.launchpad)
+      window.webkit.messageHandlers.launchpad.postMessage('settings');}catch(e){}
+  }catch(err){toast('保存失败：'+(err.message||''))}
+  finally{btn.disabled=false}
+};
+
+function save(){
+  const snapshot=JSON.parse(JSON.stringify(groups));
+  const task=saveQueue.then(async()=>{
+    try{
+      const r=await api('/api/groups',snapshot);
+      if(!r||!r.ok)throw new Error((r&&r.error)||'保存失败');
+      return true;
+    }catch(e){
+      toast('保存失败：'+(e.message||''));
+      return false;
+    }
+  });
+  saveQueue=task.catch(()=>false);
+  return task;
+}
+
+function render(){
+  const q=$('#q').value.trim().toLowerCase();
+  const showFreq=!settings||settings.frequencyColor!==false;
+  $('#lvkey').style.display=(cur||q||!showFreq)?'none':'flex';
+  $('#view').innerHTML=q?renderSearch(q):(cur?renderFolder():renderFolders());
+  bind();
+}
+function sortedApps(apps){
+  if(sortMode==='freq')return [...apps].sort((x,y)=>((y.usage||{}).score||0)-((x.usage||{}).score||0));
+  if(sortMode==='name')return [...apps].sort((x,y)=>x.name.localeCompare(y.name,'zh-CN'));
+  return apps;
+}
+function appHTML(a,inGroup){
+  const ic=a.icon
+    ?`<img class="appicon" src="/${esc(a.icon)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'appicon ph',textContent:'📦'}))">`
+    :'<div class="appicon ph">📦</div>';
+  const tip=[a.name,a.desc,a.note,usageText(a)].filter(Boolean).join('\n');
+  const showFreq=!settings||settings.frequencyColor!==false;
+  return `<div class="app" draggable="${sortMode==='manual'}" data-path="${esc(a.path)}" data-tip="${esc(tip)}" role="button" aria-label="${esc(a.name)}，${esc(a.desc||'')}">
+    ${showFreq?`<span class="lvdot" data-lvdot style="background:${LV[a.lv]||LV[6]}"></span>`:''}
+    ${inGroup?'<span class="removex" data-remove="1" title="从此分组移除">×</span>':''}
+    ${ic}
+    <div class="appname">${esc(a.name)}</div>
+    <div class="appdesc">${esc(a.desc||(a.tags||[]).join(' · ')||a.catName||'')}</div>
+    ${showFreq?`<span class="lvlabel" data-lvlabel style="--lvc:${LV[a.lv]||LV[6]}">${LVN[a.lv]||''}</span>`:''}
+  </div>`;
+}
+// 去掉名称开头的 emoji，并在「 / 」处截断取短名（大字更醒目）
+function cleanName(n){return String(n||'').replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/gu,'').trim()}
+function shortName(n){const s=cleanName(n);return s.split(/\s*\/\s*/)[0].trim()||s}
+function folderHTML(g){
+  const apps=g.apps.map(appByPath).filter(Boolean);
+  const isSecret=g.id===SECRET_ID;
+  const one=isSecret
+    ?'<span class="mini more" aria-hidden="true">🔒</span><span class="mini more" aria-hidden="true">•••</span>'
+    :apps.map(a=>a.icon?`<img class="mini" data-mini="1" data-path="${esc(a.path)}" src="/${esc(a.icon)}" data-tip="${esc(a.name)}${a.hint?'\n'+esc(a.hint):''}" onerror="this.remove()">`:'').join('');
+  const over=!isSecret&&apps.length>4;
+  const marqueeOn=settings?settings.marquee!==false:true;
+  const minis=over&&marqueeOn?`<div class="fminis-track">${one}${one}</div>`:one;
+  const cls=(over&&marqueeOn?' marquee':'')+(sortFoldersMode?' sortable':'')
+    +(isSecret&&secretUnlocked?' secret-blurred':'');
+  const label=isSecret?'隐藏应用':cleanName(g.name);
+  return `<div class="folder${cls}" data-id="${esc(g.id)}" role="button" aria-label="分组 ${esc(label)}${isSecret?'':`，${apps.length} 个应用`}">
+    ${isSecret?'':'<button class="fmenu" data-menu="1" title="重命名 / 删除">⋯</button>'}
+    <div class="fhead">
+      <div class="ficon">${esc(g.icon||'📁')}</div>
+      <div class="fname-big" title="${esc(label)}">${esc(isSecret?'隐藏应用':shortName(g.name))}</div>
+    </div>
+    <div class="fmeta"><div class="fminis">${minis}</div><span class="fcount">${isSecret?'私密':apps.length+' 个'}</span></div>
+  </div>`;
+}
+
+function renderFolders(){
+  const grouped=new Set(groups.groups.flatMap(g=>g.apps));
+  const ungrouped=meta.apps.filter(a=>!grouped.has(a.path)&&!groups.hidden.includes(a.path));
+  const hiddenUngrouped=meta.apps.filter(a=>!grouped.has(a.path)&&groups.hidden.includes(a.path));
+  const secretOn=!settings||settings.secretGroup!==false;
+  const shown=groups.groups.filter(g=>g.id!==SECRET_ID||(secretOn&&secretUnlocked));
+  return `<div class="folders">${shown.map(folderHTML).join('')}</div>
+  ${(ungrouped.length||hiddenUngrouped.length)?`<div class="title">🗂️ 未分组 <span class="cnt">${ungrouped.length}</span>
+    <span class="segwrap">
+      ${ungrouped.length?'<button class="btn seg" id="hideUngrouped">收起</button>':''}
+      ${hiddenUngrouped.length?`<button class="btn seg" id="restoreUngrouped">恢复已收起（${hiddenUngrouped.length}）</button>`:''}
+    </span></div>
+  ${ungrouped.length?`<div class="apps">${sortedApps(ungrouped).map(a=>appHTML(a,false)).join('')}</div>`:''}`:''}`;
+}
+
+function segHTML(){
+  const seg=(v,t)=>`<button class="btn seg ${sortMode===v?'on':''}" data-sort="${v}">${t}</button>`;
+  return `<span class="segwrap">${seg('manual','手动顺序')}${seg('freq','按频次')}${seg('name','按名称')}</span>`;
+}
+function renderFolder(){
+  if(cur===SECRET_ID&&(!secretUnlocked||(settings&&settings.secretGroup===false))){cur=null;return renderFolders()}
+  const g=groups.groups.find(x=>x.id===cur);
+  if(!g){cur=null;return renderFolders()}
+  const apps=sortedApps(g.apps.map(appByPath).filter(Boolean));
+  return `<div class="crumb" id="back"><span class="arrow">‹</span>返回全部分组</div>
+  <div class="title" style="margin-top:0"><b style="color:var(--tx);font-size:24px">${esc(cleanName(g.name))}</b>
+  <span class="cnt">${apps.length}</span>${segHTML()}
+  <button class="btn seg" id="renameCur">重命名</button></div>
+  ${apps.length?`<div class="apps">${apps.map(a=>appHTML(a,true)).join('')}</div>`
+    :'<div class="empty">这个分组还是空的。<br>回到分组页，把应用拖到这个文件夹上即可。</div>'}`;
+}
+function renderSearch(q){
+  // 隐藏分组里的应用不出现在搜索结果里（除非当前已在隐藏分组内）
+  const secretSet=new Set((groups.groups.find(g=>g.id===SECRET_ID)||{apps:[]}).apps);
+  const hit=meta.apps.filter(a=>!(secretSet.has(a.path)&&!(cur===SECRET_ID&&secretUnlocked))
+    && [a.name,a.display,a.desc,a.purpose,a.note,...(a.tags||[]),a.catName]
+    .join(' ').toLowerCase().includes(q));
+  return `<div class="title">🔍 搜索「${esc(q)}」 <span class="cnt">${hit.length}</span>${segHTML()}</div>
+  ${hit.length?`<div class="apps">${sortedApps(hit).map(a=>appHTML(a,false)).join('')}</div>`
+    :'<div class="empty">没找到匹配的应用。试试搜用途，比如「截图」「翻译」「代理」。</div>'}`;
+}
+
+function updateUsageUI(a){
+  document.querySelectorAll(`.app[data-path="${CSS.escape(a.path)}"]`).forEach(el=>{
+    const dot=el.querySelector('[data-lvdot]'), label=el.querySelector('[data-lvlabel]');
+    if(dot)dot.style.background=LV[a.lv];
+    if(label){label.style.setProperty('--lvc',LV[a.lv]);label.textContent=LVN[a.lv]}
+    el.title=[a.name,a.desc,a.note,usageText(a)].filter(Boolean).join('\n');
+  });
+}
+async function launch(el){
+  const path=el&&el.dataset?el.dataset.path:'';
+  if(!path||launchingPaths.has(path))return;
+  launchingPaths.add(path);
+  const a=appByPath(path);
+  if(el.classList){el.classList.remove('launching');void el.offsetWidth;el.classList.add('launching')}
+  try{
+    const d=await api('/api/launch',{path});
+    if(!d.ok)throw new Error(d.error||'启动失败');
+    if(a&&d.usage){a.usage=d.usage;a.lv=d.usage.level;updateUsageUI(a)}
+  }catch(e){toast('启动失败：'+(e.message||''))}
+  finally{launchingPaths.delete(path)}
+}
+function reorder(list,from,to,after){
+  if(from<0||to<0||from===to)return false;
+  const [moved]=list.splice(from,1);
+  let insert=to+(after?1:0);
+  if(from<insert)insert--;
+  list.splice(Math.max(0,Math.min(insert,list.length)),0,moved);
+  return true;
+}
+function dropAfter(e,el){
+  const r=el.getBoundingClientRect();
+  return e.clientX>r.left+r.width/2;
+}
+
+function bind(){
+  document.querySelectorAll('.folder').forEach(el=>{
+    el.onclick=e=>{
+      if(e.target.closest('[data-menu]')){openModal(el.dataset.id);return}
+      const mini=e.target.closest('[data-mini]');
+      if(mini){e.stopPropagation();launch(mini);return}
+      if(sortFoldersMode)return; // 排序模式：点卡片不进分组
+      cur=el.dataset.id;
+      if(secretUnlocked)scheduleSecretLock();
+      render();window.scrollTo({top:0});
+    };
+    if(sortFoldersMode){
+      // ---- 分组排序模式：拖动卡片重排 groups 数组顺序 ----
+      el.draggable=true;
+      el.ondragstart=e=>{
+        folderDragId=el.dataset.id;el.classList.add('sorting');
+        e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',folderDragId);
+      };
+      el.ondragend=()=>{folderDragId=null;el.classList.remove('sorting');
+        document.querySelectorAll('.folder-dragover').forEach(x=>x.classList.remove('folder-dragover'))};
+      el.ondragover=e=>{e.preventDefault();if(el.dataset.id!==folderDragId)el.classList.add('folder-dragover')};
+      el.ondragleave=()=>el.classList.remove('folder-dragover');
+      el.ondrop=async e=>{
+        e.preventDefault();el.classList.remove('folder-dragover');
+        if(!folderDragId||folderDragId===el.dataset.id)return;
+        const from=groups.groups.findIndex(x=>x.id===folderDragId);
+        const to=groups.groups.findIndex(x=>x.id===el.dataset.id);
+        if(!reorder(groups.groups,from,to,dropAfter(e,el)))return;
+        const ok=await save();render();if(ok)toast('分组顺序已调整');
+      };
+    } else {
+      // ---- 普通模式：拖应用到此分组归类 ----
+      el.ondragover=e=>{e.preventDefault();el.classList.add('dragover')};
+      el.ondragleave=()=>el.classList.remove('dragover');
+      el.ondrop=async e=>{
+        e.preventDefault();el.classList.remove('dragover');
+        if(!dragPath)return;
+        const g=groups.groups.find(x=>x.id===el.dataset.id);
+        groups.groups.forEach(x=>{x.apps=x.apps.filter(p=>p!==dragPath)});
+        groups.hidden=groups.hidden.filter(p=>p!==dragPath);
+        g.apps.push(dragPath);
+        const ok=await save();render();if(ok)toast(`已加入「${cleanName(g.name)}」`);
+      };
+    }
+  });
+  document.querySelectorAll('.app').forEach(el=>{
+    el.ondragstart=e=>{dragPath=el.dataset.path;el.classList.add('dragging');e.dataTransfer.effectAllowed='move'};
+    el.ondragend=()=>{dragPath=null;document.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover'))};
+    if(cur&&sortMode==='manual'){
+      el.ondragover=e=>{e.preventDefault();if(el.dataset.path!==dragPath)el.classList.add('dragover')};
+      el.ondragleave=()=>el.classList.remove('dragover');
+      el.ondrop=async e=>{
+        e.preventDefault();el.classList.remove('dragover');
+        if(!dragPath||dragPath===el.dataset.path)return;
+        const g=groups.groups.find(x=>x.id===cur);
+        if(!g||!g.apps.includes(dragPath))return;
+        if(!reorder(g.apps,g.apps.indexOf(dragPath),g.apps.indexOf(el.dataset.path),dropAfter(e,el)))return;
+        const ok=await save();render();if(ok)toast('顺序已调整');
+      };
+    }
+    el.oncontextmenu=e=>{e.preventDefault();showCtxMenu(e,el.dataset.path)};
+    el.onclick=e=>{
+      if(e.target.closest('[data-remove]')){
+        const g=groups.groups.find(x=>x.id===cur);
+        if(g){
+          g.apps=g.apps.filter(p=>p!==el.dataset.path);
+          groups.hidden=groups.hidden.filter(p=>p!==el.dataset.path);
+          save().then(ok=>{render();if(ok)toast('已移出分组')});
+        }
+        return;
+      }
+      launch(el);
+    };
+  });
+  const b=$('#back');if(b)b.onclick=()=>{
+    cur=null;
+    if(secretUnlocked)scheduleSecretLock();
+    render();
+  };
+  const rc=$('#renameCur');if(rc)rc.onclick=()=>openModal(cur);
+  document.querySelectorAll('[data-sort]').forEach(btn=>btn.onclick=()=>{
+    sortMode=btn.dataset.sort;localStorage.setItem('lp-sort',sortMode);render();
+  });
+  const hu=$('#hideUngrouped');if(hu)hu.onclick=async()=>{
+    const grouped=new Set(groups.groups.flatMap(g=>g.apps));
+    meta.apps.filter(a=>!grouped.has(a.path)).forEach(a=>{
+      if(!groups.hidden.includes(a.path))groups.hidden.push(a.path)});
+    const ok=await save();render();if(ok)toast('未分组应用已收起');
+  };
+  const ru=$('#restoreUngrouped');if(ru)ru.onclick=async()=>{
+    const grouped=new Set(groups.groups.flatMap(g=>g.apps));
+    groups.hidden=groups.hidden.filter(path=>grouped.has(path));
+    const ok=await save();render();if(ok)toast('已恢复收起的应用');
+  };
+}
+
+// ---------- 右键菜单：打开 / 编辑用途 / 标记频次 / 移动分组 ----------
+function showCtxMenu(e,path){
+  const m=$('#ctxmenu'), a=appByPath(path);
+  const src=groups.groups.find(x=>x.apps.includes(path))||null;
+  let html=`<div class="ctx-t">${esc(a?a.name:path)} · ${esc(a?usageText(a):'')}</div>`;
+  html+=`<div class="ctx-i" data-act="launch">打开</div>`;
+  html+=`<div class="ctx-i" data-act="purpose">编辑用途…</div>`;
+  html+=`<div class="ctx-sep"></div><div class="ctx-h">标记使用频次</div>`;
+  for(const k of Object.keys(LVN)){
+    const isCur=a&&Number(k)===a.lv;
+    html+=`<div class="ctx-i ${isCur?'cur':''}" data-level="${k}"><i style="background:${LV[k]}"></i>${LVN[k]}${isCur?' ✓':''}</div>`;
+  }
+  html+=`<div class="ctx-i" data-act="reset">重置使用记录</div>`;
+  html+=`<div class="ctx-sep"></div><div class="ctx-h">移动到分组</div>`;
+  for(const g of groups.groups.filter(x=>x.id!==SECRET_ID)){
+    const isCur=src&&g.id===src.id;
+    html+=`<div class="ctx-i ${isCur?'cur':''}" data-g="${esc(g.id)}">${isCur?'✓ ':''}${esc(g.icon||'📁')} ${esc(cleanName(g.name))}</div>`;
+  }
+  // 隐藏分组：仅解锁后才出现在右键菜单里，未解锁时完全不暴露
+  if(secretUnlocked&&(!settings||settings.secretGroup!==false)){
+    const isCur=src&&src.id===SECRET_ID;
+    html+=`<div class="ctx-i ${isCur?'cur':''}" data-g="${SECRET_ID}">${isCur?'✓ ':''}🙈 隐藏应用（私密）</div>`;
+  }
+  html+=`<div class="ctx-i" data-g="__new">＋ 新建分组并移入…</div>`;
+  m.innerHTML=html;
+  m.classList.add('on');
+  m.style.left=Math.max(4,Math.min(e.clientX,window.innerWidth-245))+'px';
+  m.style.top=Math.max(4,Math.min(e.clientY,window.innerHeight-m.offsetHeight-16))+'px';
+  m.querySelectorAll('.ctx-i').forEach(it=>{
+    it.onclick=async ev=>{
+      ev.stopPropagation();m.classList.remove('on');
+      if(it.dataset.act==='launch'){
+        const el=document.querySelector(`.app[data-path="${CSS.escape(path)}"]`);
+        if(el)launch(el);
+        return;
+      }
+      if(it.dataset.act==='purpose'){openPurpose(path);return}
+      if(it.dataset.act==='reset'){
+        try{
+          const d=await api('/api/usage/reset',{path});
+          if(!d.ok)throw new Error(d.error||'重置失败');
+          if(a){a.usage=d.usage;a.lv=d.usage.level;updateUsageUI(a);toast('使用记录已重置')}
+        }catch(err){toast('重置失败：'+(err.message||''))}
+        return;
+      }
+      if(it.dataset.level){
+        try{
+          const d=await api('/api/usage/mark',{path,level:Number(it.dataset.level)});
+          if(!d.ok)throw new Error(d.error||'标记失败');
+          if(a){a.usage=d.usage;a.lv=d.usage.level;updateUsageUI(a);toast(`已标记为「${LVN[a.lv]}」`)}
+        }catch(err){toast('标记失败：'+(err.message||''))}
+        return;
+      }
+      const gid=it.dataset.g;
+      if(!gid)return;
+      if(gid==='__new'){pendingMovePath=path;openModal(null);return}
+      const g=groups.groups.find(x=>x.id===gid);
+      if(!g||(src&&g.id===src.id))return;
+      groups.groups.forEach(x=>{x.apps=x.apps.filter(p=>p!==path)});
+      groups.hidden=groups.hidden.filter(p=>p!==path);
+      g.apps.push(path);
+      const ok=await save();render();if(ok)toast(`已移到「${cleanName(g.name)}」`);
+    };
+  });
+}
+// 通知原生窗口关闭（仅 Esc 最外层触发；窗口内空白点击不再关闭）
+function closePanel(){
+  try{
+    if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.launchpad)
+      window.webkit.messageHandlers.launchpad.postMessage('close');
+  }catch(e){}
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#ctxmenu'))$('#ctxmenu').classList.remove('on');
+});
+document.addEventListener('contextmenu',e=>{
+  if(!e.target.closest('.app'))$('#ctxmenu').classList.remove('on');
+});
+
+// ---------- 编辑用途 ----------
+function openPurpose(path){
+  const a=appByPath(path);if(!a)return;
+  purposePath=path;
+  $('#ptitle').textContent=`编辑用途 · ${a.name}`;
+  $('#psub').textContent=a.descOriginal?`默认用途：${a.descOriginal}`:'这个应用还没有默认用途。';
+  $('#ptext').value=a.purpose||'';
+  $('#pmodal').classList.add('on');
+  setTimeout(()=>$('#ptext').focus(),30);
+}
+$('#pcancel').onclick=()=>$('#pmodal').classList.remove('on');
+$('#psave').onclick=async()=>{
+  const a=appByPath(purposePath);if(!a)return;
+  const purpose=$('#ptext').value.trim();
+  let d;
+  try{d=await api('/api/purpose',{path:purposePath,purpose})}
+  catch(e){toast('保存失败：'+(e.message||''));return}
+  if(!d.ok){toast('保存失败');return}
+  a.purpose=purpose;
+  a.desc=purpose||a.descOriginal||(a.tags||[]).join(' · ')||a.catName||'';
+  $('#pmodal').classList.remove('on');render();toast('用途已保存');
+};
+$('#pmodal').onclick=e=>{if(e.target===$('#pmodal'))$('#pmodal').classList.remove('on')};
+
+// ---------- 分组新建/编辑 ----------
+function openModal(id){
+  const g=id?groups.groups.find(x=>x.id===id):null;
+  $('#mtitle').textContent=g?'编辑分组':'新建分组';
+  $('#mname').value=g?cleanName(g.name):'';
+  const icon=g?g.icon:'📁';
+  $('#memoji').innerHTML=EMOJI.map(e=>`<span class="${e===icon?'sel':''}">${e}</span>`).join('');
+  let sel=icon;
+  $('#memoji').querySelectorAll('span').forEach(s=>s.onclick=()=>{
+    $('#memoji').querySelectorAll('span').forEach(x=>x.classList.remove('sel'));
+    s.classList.add('sel');sel=s.textContent;
+  });
+  const oldDel=$('#mdel');if(oldDel)oldDel.remove();
+  if(g&&g.id!==SECRET_ID){
+    const d=document.createElement('button');
+    d.className='btn danger';d.id='mdel';d.textContent='删除分组';d.style.marginRight='auto';
+    d.onclick=async()=>{
+      if(g.id===SECRET_ID)return;
+      groups.groups=groups.groups.filter(x=>x.id!==g.id);cur=null;
+      const ok=await save();$('#modal').classList.remove('on');render();if(ok)toast('已删除分组');
+    };
+    $('.mact').prepend(d);
+  }
+  $('#modal').classList.add('on');
+  setTimeout(()=>$('#mname').focus(),30);
+  $('#msave').onclick=async()=>{
+    const name=$('#mname').value.trim();if(!name){toast('请输入分组名');return}
+    let target=g;
+    if(g){g.name=name;g.icon=sel}
+    else{target={id:'g'+Date.now(),name,icon:sel,apps:[]};groups.groups.push(target)}
+    if(pendingMovePath){
+      groups.groups.forEach(x=>{x.apps=x.apps.filter(p=>p!==pendingMovePath)});
+      groups.hidden=groups.hidden.filter(p=>p!==pendingMovePath);
+      target.apps.push(pendingMovePath);pendingMovePath=null;
+    }
+    const ok=await save();$('#modal').classList.remove('on');render();if(ok)toast('已保存');
+  };
+  $('#mcancel').onclick=()=>{pendingMovePath=null;$('#modal').classList.remove('on')};
+}
+$('#modal').onclick=e=>{if(e.target===$('#modal')){pendingMovePath=null;$('#modal').classList.remove('on')}};
+$('#mname').addEventListener('keydown',e=>{if(e.key==='Enter')$('#msave').click()});
+
+// ---------- 隐藏分组：连点标题 4 次解锁，进入后也会自动重新锁定 ----------
+function scheduleSecretLock(){
+  clearTimeout(secretTimer);
+  if(secretUnlocked)secretTimer=setTimeout(secretTick,SECRET_MS);
+}
+function secretTick(){hideSecret()}
+function unlockSecret(){
+  if(settings&&settings.secretGroup===false)return;
+  secretUnlocked=true;
+  scheduleSecretLock();
+  render();
+}
+function hideSecret(shouldRender=true){
+  const wasUnlocked=secretUnlocked||cur===SECRET_ID;
+  secretUnlocked=false;
+  clearTimeout(secretTimer);secretTimer=null;
+  if(cur===SECRET_ID)cur=null;
+  if(shouldRender&&wasUnlocked&&appReady)render();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hideSecret()});
+window.addEventListener('blur',()=>hideSecret());
+window.addEventListener('pagehide',()=>hideSecret(false));
+// 连点解锁时禁止文本选中（mousedown 阻止默认 + 每次点击后清空选区）
+$('#brandlogo').addEventListener('mousedown',e=>e.preventDefault());
+$('#brandlogo').addEventListener('click',()=>{
+  const sel=window.getSelection(); if(sel) sel.removeAllRanges();
+  if(!appReady||!settings||settings.secretGroup===false)return; // 未初始化或隐藏分组功能已关闭
+  // 已解锁：单击即隐藏；未解锁：连点 4 次才解锁
+  if(secretUnlocked){ tapCount=0; clearTimeout(tapTimer); hideSecret(); return; }
+  tapCount++;
+  clearTimeout(tapTimer);
+  tapTimer=setTimeout(()=>{tapCount=0},900); // 900ms 内没继续点则重置
+  if(tapCount>=4){ tapCount=0; unlockSecret(); }
+});
+
+// ---------- 顶栏与键盘（Mac 习惯） ----------
+// 窗口太窄顶栏放不下时，按钮自动只留图标；设置里也可强制"按钮只显示图标"
+function fitHeader(){
+  const h=document.querySelector('header');
+  h.classList.remove('narrow');
+  if(h.scrollWidth>h.clientWidth+2) h.classList.add('narrow');
+}
+window.addEventListener('resize',fitHeader);
+// 顶栏空白区域悬停时上报 drag:1，原生侧据此把 mouseDown 变成拖动窗口（品牌/搜索/按钮/链接除外）
+const HDR=document.querySelector('header');
+HDR.addEventListener('mousemove',e=>{
+  const onCtrl=!!e.target.closest('input,button,a,kbd,.searchwrap,#brandlogo,.lvkey');
+  try{window.webkit.messageHandlers.launchpad.postMessage(onCtrl?'drag:0':'drag:1')}catch(_){}
+});
+HDR.addEventListener('mouseleave',()=>{try{window.webkit.messageHandlers.launchpad.postMessage('drag:0')}catch(_){}});
+$('#q').addEventListener('input',render);
+$('#newgroup').onclick=()=>{if(appReady)openModal(null)};
+$('#sortfolders').onclick=()=>{
+  if(!appReady)return;
+  sortFoldersMode=!sortFoldersMode;
+  document.body.classList.toggle('sorting-mode',sortFoldersMode);
+  $('#sortfolders').innerHTML=sortFoldersMode?'✓<span class="txt"> 完成排序</span>':'⇅<span class="txt"> 调整分组</span>';
+  if(sortFoldersMode&&cur){cur=null} // 排序只在主界面
+  render();
+};
+$('#rescan').onclick=async()=>{
+  if(!appReady||rescanning)return;
+  rescanning=true;
+  const btn=$('#rescan'); btn.disabled=true;
+  toast('正在扫描应用…');
+  try{
+    const r=await api('/api/rescan',{});
+    if(!r.ok)throw new Error(r.error||'扫描失败');
+    meta=await api('/api/apps');
+    $('#appcount').textContent=`${meta.apps.length} Apps`;
+    toast(`扫描完成：${r.count} 个应用`);render();
+  }catch(e){toast('扫描失败：'+(e.message||''))}
+  finally{rescanning=false;btn.disabled=!appReady}
+};
+
+function focusables(){return [...document.querySelectorAll('.folder,.app')]}
+function moveFocus(dir){
+  const els=focusables();if(!els.length)return;
+  let i=els.findIndex(el=>el.classList.contains('kbd-focus'));
+  if(i<0)i=dir>0?-1:0;
+  // 上下移动时按当前行的列数跳
+  let step=dir;
+  if(Math.abs(dir)===2){
+    const curEl=els[Math.max(i,0)], top=curEl.offsetTop;
+    const cols=els.filter(el=>el.offsetTop===top).length||1;
+    step=(dir>0?1:-1)*cols;
+  }
+  const next=Math.max(0,Math.min(els.length-1,i+step));
+  els.forEach(el=>el.classList.remove('kbd-focus'));
+  els[next].classList.add('kbd-focus');
+  els[next].scrollIntoView({block:'nearest'});
+}
+document.addEventListener('keydown',e=>{
+  const inInput=/INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if(appReady&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='f'){
+    e.preventDefault();$('#q').focus();$('#q').select();return;
+  }
+  if(e.key==='Escape'){
+    if($('#ctxmenu').classList.contains('on')){$('#ctxmenu').classList.remove('on');return}
+    if($('#setmodal').classList.contains('on')){closeSettings(false);return}
+    if($('#modal').classList.contains('on')||$('#pmodal').classList.contains('on')){
+      $('#modal').classList.remove('on');$('#pmodal').classList.remove('on');pendingMovePath=null;return;
+    }
+    if($('#q').value){$('#q').value='';render();return}
+    if(cur){
+      cur=null;
+      if(secretUnlocked)scheduleSecretLock();
+      render();return;
+    }
+    closePanel(); // 已在最外层：Esc 关闭浮层
+    return;
+  }
+  if(!appReady||inInput)return;
+  if(e.key==='/'){e.preventDefault();$('#q').focus();return}
+  if(e.key==='ArrowRight'){e.preventDefault();moveFocus(1)}
+  else if(e.key==='ArrowLeft'){e.preventDefault();moveFocus(-1)}
+  else if(e.key==='ArrowDown'){e.preventDefault();moveFocus(2)}
+  else if(e.key==='ArrowUp'){e.preventDefault();moveFocus(-2)}
+  else if(e.key==='Enter'){
+    const el=document.querySelector('.kbd-focus');
+    if(el){e.preventDefault();el.click()}
+  }
+});
+// 原生 FSEvents 轻量刷新钩子：只更新应用数据，不重载页面（保留当前分组视图）
+window.launchpadLightRefresh=async()=>{
+  if(!appReady)return;
+  try{
+    const m=await api('/api/apps');
+    if(!m||!Array.isArray(m.apps))return;
+    meta=m;
+    const t=$('#appcount');if(t)t.textContent=`${meta.apps.length} Apps`;
+    render();
+  }catch(e){}
+};
+window.launchpadLockSecret=()=>hideSecret();
+window.launchpadHideSecret=()=>hideSecret();
+window.launchpadThemeChanged=()=>applyTheme(settings);
+window.launchpadFullRefresh=async()=>{await window.launchpadLightRefresh();};
+window.launchpadServerStatus=msg=>{if(msg)toast(String(msg));};
+init();
+</script>
+</body></html>

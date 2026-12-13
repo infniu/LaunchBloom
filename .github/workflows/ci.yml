@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python syntax and tests
+        run: |
+          python -m py_compile server.py build_meta.py enrich_desc.py
+          python -m unittest discover -s tests -v
+      - name: JavaScript syntax
+        run: |
+          python - <<'PY'
+          import pathlib, re
+          html = pathlib.Path('index.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script[^>]*>(.*?)</script>', html, re.S)
+          pathlib.Path('/tmp/launchbloom.js').write_text('\n'.join(scripts), encoding='utf-8')
+          PY
+          node --check /tmp/launchbloom.js
+      - name: Shell syntax
+        run: bash -n build_release.sh
