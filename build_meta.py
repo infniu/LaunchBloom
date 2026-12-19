@@ -16,6 +16,29 @@ ICON_DIR = os.path.join(DATA, 'icons')
 os.makedirs(ICON_DIR, exist_ok=True)
 
 ROOTS = ['/Applications', '/Applications/Utilities', os.path.expanduser('~/Applications')]
+SYSTEM_ROOTS = ['/System/Applications', '/System/Applications/Utilities']
+
+
+def path_priority(path):
+    """路径优先级：/Applications 根层 > Utilities > ~/Applications > 系统目录。
+    数字越小越「真实」，去重时保留优先级最高的那个。"""
+    p = os.path.normpath(path)
+    home = os.path.expanduser('~/Applications')
+    if p.startswith('/Applications/'):
+        return (0, p.count('/'), p)
+    if p == '/Applications':
+        return (0, 0, p)
+    if p.startswith(home):
+        return (1, p.count('/'), p)
+    if p.startswith('/System/Applications'):
+        return (2, p.count('/'), p)
+    return (3, p.count('/'), p)
+
+
+def is_nested(path):
+    """排除嵌套在其他 .app 包内部的应用（如 xx.app/Contents/yy.app）。"""
+    parent = os.path.dirname(os.path.normpath(path))
+    return any(part.endswith('.app') for part in parent.split(os.sep))
 
 def norm(s):
     return ''.join(ch for ch in str(s).lower() if ch.isalnum())
@@ -67,7 +90,9 @@ def classify(diskname, display, path):
 
 # ---- 1. 扫描磁盘 ----
 scanned, seen = [], set()
-for root in ROOTS:
+
+# 一次扫描：用户目录优先，系统目录次之（后续统一按 bid + 真实路径去重）
+for root in ROOTS + SYSTEM_ROOTS:
     if not os.path.isdir(root):
         continue
     candidates = glob.glob(os.path.join(root, '*.app'))
@@ -75,6 +100,8 @@ for root in ROOTS:
         if os.path.isdir(sub) and not sub.endswith('.app'):
             candidates += glob.glob(os.path.join(sub, '*.app'))
     for app in candidates:
+        if is_nested(app):          # 编号3：排除 .app 包内部的嵌套应用
+            continue
         base = os.path.basename(app)[:-4]
         real = os.path.realpath(app)
         if real in seen:
@@ -86,8 +113,7 @@ for root in ROOTS:
             c = glob.glob(os.path.join(app, 'Wrapper', '*.app', 'Contents', 'Info.plist'))
             if c:
                 info_path, wrapped = c[0], True
-        bid = icon_file = disp = bname = ''
-        category = ''
+        bid = icon_file = disp = bname = category = version = ''
         if os.path.exists(info_path):
             try:
                 with open(info_path, 'rb') as f:
@@ -97,13 +123,26 @@ for root in ROOTS:
                 disp = d.get('CFBundleDisplayName', '') or ''
                 bname = d.get('CFBundleName', '') or ''
                 category = d.get('LSApplicationCategoryType', '') or ''
+                version = (d.get('CFBundleShortVersionString') or d.get('CFBundleVersion') or '')
             except Exception:
                 pass
         scanned.append(dict(path=app, diskname=base, bid=bid, icon_file=icon_file,
                             display=disp or bname or base, wrapped=wrapped,
-                            info_path=info_path, category=category))
+                            info_path=info_path, category=category,
+                            version=str(version)[:24],
+                            system=any(app.startswith(r + '/') for r in SYSTEM_ROOTS)))
 
-print('磁盘扫描到 %d 个 .app' % len(scanned))
+# 编号4：重复 bundle 只保留一个，按路径优先级（/Applications 根层优先）；
+# 同一路径的符号链接副本已由 realpath 去重。无 bundle id 的用 (路径, 名称) 兜底。
+dedup = {}
+for s in scanned:
+    key = ('bid', s['bid']) if s['bid'] else ('path', s['diskname'].lower())
+    cur = dedup.get(key)
+    if cur is None or path_priority(s['path']) < path_priority(cur['path']):
+        dedup[key] = s
+scanned = sorted(dedup.values(), key=lambda s: (path_priority(s['path']), s['display']))
+
+print('磁盘扫描到 %d 个 .app（去重后，含系统应用）' % len(scanned))
 
 
 # ---- 2. 图标 PNG ----
@@ -140,7 +179,8 @@ for s in scanned:
     apps.append(dict(name=name, display=s['display'], path=s['path'], bid=s['bid'],
                      cat=cat, catName=catname, catIcon=caticon,
                      tags=tags, desc=desc, note='', lv=4, why='新扫描应用',
-                     icon=extract_icon(s), hint=hint))
+                     icon=extract_icon(s), hint=hint,
+                     version=s.get('version', ''), system=bool(s.get('system'))))
 
 apps.sort(key=lambda a: (-a['lv'], a['name']))
 for a in apps:

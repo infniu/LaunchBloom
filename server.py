@@ -18,6 +18,7 @@ import copy
 import hmac
 import json
 import os
+import plistlib
 import secrets
 import subprocess
 import sys
@@ -82,6 +83,8 @@ DEFAULT_SETTINGS = {
     'searchPlaceholder': '搜应用名 / 用途 / 标签…',
     'btnIconsOnly': False,
     'enrichDescriptions': True,   # 完整刷新时是否联网补描述
+    'showSystemApps': False,      # 是否显示 /System/Applications 系统自带应用
+    'showVersion': False,         # 是否在应用卡片上显示版本号
 }
 
 HALF_LIFE_DAYS = 21.0
@@ -905,6 +908,54 @@ class Handler(BaseHTTPRequestHandler):
                 return
             # 启动成功后才记一次使用，前端拿返回值立刻更新标记颜色
             self.send_json({'ok': True, 'usage': record_launch(target)})
+
+        elif p == '/api/reveal':
+            # 在 Finder 中显示 App 所在位置（同样走白名单，防目录穿越）
+            target = data.get('path', '')
+            if app_by_path(target) is None:
+                self.send_json({'ok': False, 'error': 'not in whitelist'}, 403)
+                return
+            try:
+                subprocess.Popen(['open', '-R', target],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.send_json({'ok': True})
+            except Exception as e:
+                self.send_json({'ok': False, 'error': str(e)}, 500)
+
+        elif p == '/api/adddock':
+            # 把 App 固定到 Dock：defaults 追加 file-tile 后重启 Dock（不装第三方工具）
+            target = data.get('path', '')
+            if app_by_path(target) is None:
+                self.send_json({'ok': False, 'error': 'not in whitelist'}, 403)
+                return
+            try:
+                label = os.path.splitext(os.path.basename(target))[0]
+                tile = {
+                    'tile-type': 'file-tile',
+                    'tile-data': {
+                        'file-data': {
+                            '_CFURLString': 'file://' + target + '/',
+                            '_CFURLStringType': 15,
+                        },
+                        'file-label': label,
+                    },
+                }
+                # defaults -array-add 只接受单个 plist 值片段（dict 的 XML），
+                # 用 plistlib 生成后剥掉 xml/plist 包装，避免覆盖用户现有 Dock 项。
+                xml = plistlib.dumps(tile['tile-data']).decode('utf-8')
+                frag = xml.split('<dict>', 1)[1].rsplit('</dict>', 1)[0]
+                frag = '<dict>' + frag + '</dict>'
+                r1 = subprocess.run(['defaults', 'write', 'com.apple.dock',
+                                     'persistent-apps', '-array-add', frag],
+                                    capture_output=True, timeout=10)
+                if r1.returncode != 0:
+                    raise RuntimeError((r1.stderr or b'').decode('utf-8', 'ignore').strip()
+                                       or '写入 Dock 失败')
+                subprocess.Popen(['killall', 'Dock'],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.send_json({'ok': True})
+            except Exception as e:
+                self.send_json({'ok': False, 'error': str(e)}, 500)
 
         elif p == '/api/purpose':
             if save_purpose(data.get('path', ''), data.get('purpose', '')):

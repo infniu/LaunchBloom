@@ -143,6 +143,8 @@ body.sorting-mode .folder{opacity:.92}
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lvdot{position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;
   box-shadow:0 0 0 2px var(--panel);transition:background .3s}
+.appver{display:inline-block;margin-top:5px;font-size:9.5px;line-height:1;color:var(--mu);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;opacity:.72}
 .lvlabel{display:inline-block;margin-top:7px;font-size:10px;font-weight:600;line-height:1;
   padding:3px 7px;border-radius:999px;color:var(--lvc);
   background:color-mix(in srgb,var(--lvc) 15%,transparent);transition:color .3s,background .3s}
@@ -150,6 +152,15 @@ body.sorting-mode .folder{opacity:.92}
   color:var(--mu);font-size:13px;line-height:19px;display:none;text-align:center;border:1px solid var(--bd)}
 .app:hover .removex{display:block}
 .removex:hover{background:var(--red);color:#fff}
+.app.sel{border-color:var(--ac)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 45%,transparent)!important}
+.app.sel::before{content:'✓';position:absolute;top:7px;right:7px;width:19px;height:19px;line-height:18px;
+  text-align:center;border-radius:50%;background:var(--ac);color:#fff;font-size:12px;font-weight:700;z-index:3}
+#bulkbar{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);z-index:95;display:none;
+  align-items:center;gap:8px;padding:8px 12px;border-radius:16px;background:var(--panel2);
+  border:1px solid var(--bd2);box-shadow:var(--shadow);backdrop-filter:blur(16px);font-size:12px}
+#bulkbar.on{display:flex;transform:translate(-50%,0)}
+#bulkbar .bcnt{font-weight:700;color:var(--ac);min-width:52px}
+#bulkbar .btn{padding:5px 10px;font-size:12px}
 .empty{color:var(--mu);text-align:center;padding:48px 20px;font-size:14px;border:1px dashed var(--bd2);border-radius:18px}
 /* 字号设置：缩放主页面（header+内容区），弹窗/浮层保持原尺寸 */
 header,.wrap{zoom:var(--uizoom,1)}
@@ -228,7 +239,7 @@ input[type=number]{width:70px;border:1px solid var(--bd);border-radius:7px;backg
 #splash{position:fixed;inset:0;z-index:9999;background:#0b0e1a;cursor:pointer;
   transition:opacity .65s ease}
 #splash.out{opacity:0;pointer-events:none}
-#splash iframe{width:100%;height:100%;border:0;display:block}
+#splash iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
 #splash .skip{position:absolute;right:18px;bottom:14px;color:rgba(255,255,255,.4);
   font-size:12px;letter-spacing:.08em;user-select:none}
 </style></head><body>
@@ -253,6 +264,12 @@ input[type=number]{width:70px;border:1px solid var(--bd);border-radius:7px;backg
 <div id="view"></div>
 </div>
 <div class="toast" id="toast"></div>
+<div id="bulkbar"><span class="bcnt" id="bulkcnt">已选 0 个</span>
+  <button class="btn pri" id="bulkLaunch">启动</button>
+  <button class="btn" id="bulkGroup">加入分组</button>
+  <button class="btn" id="bulkHide">隐藏</button>
+  <button class="btn" id="bulkClear">取消</button>
+</div>
 <div class="ctxmenu" id="ctxmenu"></div>
 
 <div class="modal" id="modal"><div class="mbox">
@@ -330,7 +347,7 @@ const EMOJI = [
 ];
 const SECRET_ID='g_secret', SECRET_MS=15000; // 隐藏分组 ID / 自动隐藏毫秒
 let meta={apps:[],cats:[]}, groups={groups:[],hidden:[]};
-let cur=null, dragPath=null, pendingMovePath=null, purposePath=null;
+let cur=null, dragPath=null, pendingMovePath=null, pendingMovePaths=[], purposePath=null;
 let sortMode=localStorage.getItem('lp-sort')||'manual'; // manual | freq | name
 let secretUnlocked=false, secretTimer=null, tapCount=0, tapTimer=null;
 let sortFoldersMode=false, folderDragId=null; // 分组排序模式 / 正在拖动的分组 id
@@ -437,6 +454,23 @@ document.addEventListener('mousemove',e=>{
 
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1900)}
 function appByPath(p){return meta.apps.find(a=>a.path===p)}
+// 系统自带应用：默认隐藏，设置里开启后显示
+function systemAppsOn(){return !settings||settings.showSystemApps===true}
+function visibleApps(){return systemAppsOn()?meta.apps:meta.apps.filter(a=>!a.system)}
+// 多选批量操作
+const selected=new Set();
+function toggleSelect(path){
+  if(selected.has(path))selected.delete(path);else selected.add(path);
+  syncBulkBar();
+}
+function clearSelect(){selected.clear();syncBulkBar()}
+function syncBulkBar(){
+  const bar=$('#bulkbar');if(!bar)return;
+  $('#bulkcnt').textContent=`已选 ${selected.size} 个`;
+  bar.classList.toggle('on',selected.size>0);
+  document.querySelectorAll('.app').forEach(el=>
+    el.classList.toggle('sel',selected.has(el.dataset.path)));
+}
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 async function api(path,body){
   const headers={'X-LaunchBloom-Token':API_TOKEN};
@@ -553,7 +587,7 @@ function toggle(on,attr){
 // 更新顶栏应用计数，并让搜索框光标紧跟徽章右侧（徽章宽度随数字变化）
 function updateAppCount(){
   const t=$('#appcount');if(!t)return;
-  t.textContent=`${meta.apps.length} Apps`;
+  t.textContent=`${visibleApps().length} Apps`;
   const inp=$('#q');
   if(inp&&t.offsetParent!==null){
     const inpLeft=inp.getBoundingClientRect().left;
@@ -602,6 +636,8 @@ function renderSettings(){
       ${setRow('图标走马灯',toggle(s.marquee,'marquee'),'分组内图标过多时滚动显示')}
       ${setRow('使用频率标记',toggle(s.frequencyColor,'frequencyColor'),'按真实启动频次显示颜色标记')}
       ${setRow('隐藏分组',toggle(s.secretGroup,'secretGroup'),'连点顶部 logo 4 次解锁的私密分组')}
+      ${setRow('显示系统自带应用',toggle(s.showSystemApps===true,'showSystemApps'),'显示 /System/Applications 里的 Safari、邮件等；默认关闭')}
+      ${setRow('显示版本号',toggle(s.showVersion===true,'showVersion'),'在应用卡片下方标注 App 版本号')}
       ${setRow('按钮只显示图标',toggle(s.btnIconsOnly,'btnIconsOnly'),'刷新 / 调整分组 / 新建分组仅显示图标；窗口太窄时也会自动切换')}
     </div>`,
     about:`
@@ -737,7 +773,7 @@ $('#setsave').onclick=async()=>{
       groups.groups.push({id:SECRET_ID,name:'🙈 隐藏应用',icon:'🙈',apps:[]});
       await save();
     }
-    applyTheme(settings);render();closeSettings(true);toast('设置已保存');
+    applyTheme(settings);render();updateAppCount();closeSettings(true);toast('设置已保存');
     try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.launchpad)
       window.webkit.messageHandlers.launchpad.postMessage('settings');}catch(e){}
   }catch(err){toast('保存失败：'+(err.message||''))}
@@ -784,14 +820,16 @@ function appHTML(a,inGroup){
     ${ic}
     <div class="appname">${esc(a.name)}</div>
     <div class="appdesc">${esc(a.desc||(a.tags||[]).join(' · ')||a.catName||'')}</div>
+    ${(settings&&settings.showVersion&&a.version)?`<span class="appver">v${esc(a.version)}</span>`:''}
     ${showFreq?`<span class="lvlabel" data-lvlabel style="--lvc:${LV[a.lv]||LV[6]}">${LVN[a.lv]||''}</span>`:''}
   </div>`;
 }
 // 去掉名称开头的 emoji，并在「 / 」处截断取短名（大字更醒目）
 function cleanName(n){return String(n||'').replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/gu,'').trim()}
 function shortName(n){const s=cleanName(n);return s.split(/\s*\/\s*/)[0].trim()||s}
+function shownApp(a){return a&&(systemAppsOn()||!a.system)}
 function folderHTML(g){
-  const apps=g.apps.map(appByPath).filter(Boolean);
+  const apps=g.apps.map(appByPath).filter(shownApp);
   const isSecret=g.id===SECRET_ID;
   const one=isSecret
     ?'<span class="mini more" aria-hidden="true">🔒</span><span class="mini more" aria-hidden="true">•••</span>'
@@ -814,8 +852,9 @@ function folderHTML(g){
 
 function renderFolders(){
   const grouped=new Set(groups.groups.flatMap(g=>g.apps));
-  const ungrouped=meta.apps.filter(a=>!grouped.has(a.path)&&!groups.hidden.includes(a.path));
-  const hiddenUngrouped=meta.apps.filter(a=>!grouped.has(a.path)&&groups.hidden.includes(a.path));
+  const pool=visibleApps();
+  const ungrouped=pool.filter(a=>!grouped.has(a.path)&&!groups.hidden.includes(a.path));
+  const hiddenUngrouped=pool.filter(a=>!grouped.has(a.path)&&groups.hidden.includes(a.path));
   const secretOn=!settings||settings.secretGroup!==false;
   const shown=groups.groups.filter(g=>g.id!==SECRET_ID||(secretOn&&secretUnlocked));
   return `<div class="folders">${shown.map(folderHTML).join('')}</div>
@@ -835,7 +874,7 @@ function renderFolder(){
   if(cur===SECRET_ID&&(!secretUnlocked||(settings&&settings.secretGroup===false))){cur=null;return renderFolders()}
   const g=groups.groups.find(x=>x.id===cur);
   if(!g){cur=null;return renderFolders()}
-  const apps=sortedApps(g.apps.map(appByPath).filter(Boolean));
+  const apps=sortedApps(g.apps.map(appByPath).filter(shownApp));
   return `<div class="crumb" id="back"><span class="arrow">‹</span>返回全部分组</div>
   <div class="title" style="margin-top:0"><b style="color:var(--tx);font-size:24px">${esc(cleanName(g.name))}</b>
   <span class="cnt">${apps.length}</span>${segHTML()}
@@ -846,7 +885,7 @@ function renderFolder(){
 function renderSearch(q){
   // 隐藏分组里的应用不出现在搜索结果里（除非当前已在隐藏分组内）
   const secretSet=new Set((groups.groups.find(g=>g.id===SECRET_ID)||{apps:[]}).apps);
-  const hit=meta.apps.filter(a=>!(secretSet.has(a.path)&&!(cur===SECRET_ID&&secretUnlocked))
+  const hit=visibleApps().filter(a=>!(secretSet.has(a.path)&&!(cur===SECRET_ID&&secretUnlocked))
     && [a.name,a.display,a.desc,a.purpose,a.note,...(a.tags||[]),a.catName]
     .join(' ').toLowerCase().includes(q));
   return `<div class="title">🔍 搜索「${esc(q)}」 <span class="cnt">${hit.length}</span>${segHTML()}</div>
@@ -890,6 +929,7 @@ function dropAfter(e,el){
 
 function bind(){
   document.querySelectorAll('.folder').forEach(el=>{
+    el.oncontextmenu=e=>{e.preventDefault();showFolderCtxMenu(e,el.dataset.id)};
     el.onclick=e=>{
       if(e.target.closest('[data-menu]')){openModal(el.dataset.id);return}
       const mini=e.target.closest('[data-mini]');
@@ -959,6 +999,9 @@ function bind(){
         }
         return;
       }
+      // 多选：Cmd/Ctrl/Shift 点击切换选中，不启动
+      if(e.metaKey||e.ctrlKey||e.shiftKey){toggleSelect(el.dataset.path);return}
+      if(selected.size){toggleSelect(el.dataset.path);return}
       launch(el);
     };
   });
@@ -990,6 +1033,8 @@ function showCtxMenu(e,path){
   const src=groups.groups.find(x=>x.apps.includes(path))||null;
   let html=`<div class="ctx-t">${esc(a?a.name:path)} · ${esc(a?usageText(a):'')}</div>`;
   html+=`<div class="ctx-i" data-act="launch">打开</div>`;
+  html+=`<div class="ctx-i" data-act="reveal">在 Finder 中显示位置</div>`;
+  html+=`<div class="ctx-i" data-act="adddock">固定到 Dock</div>`;
   html+=`<div class="ctx-i" data-act="purpose">编辑用途…</div>`;
   html+=`<div class="ctx-sep"></div><div class="ctx-h">标记使用频次</div>`;
   for(const k of Object.keys(LVN)){
@@ -1018,6 +1063,20 @@ function showCtxMenu(e,path){
       if(it.dataset.act==='launch'){
         const el=document.querySelector(`.app[data-path="${CSS.escape(path)}"]`);
         if(el)launch(el);
+        return;
+      }
+      if(it.dataset.act==='reveal'){
+        try{
+          const d=await api('/api/reveal',{path});
+          if(!d.ok)toast('打开位置失败：'+(d.error||''));
+        }catch(err){toast('打开位置失败：'+(err.message||''))}
+        return;
+      }
+      if(it.dataset.act==='adddock'){
+        try{
+          const d=await api('/api/adddock',{path});
+          toast(d.ok?'已固定到 Dock':'固定失败：'+(d.error||''));
+        }catch(err){toast('固定失败：'+(err.message||''))}
         return;
       }
       if(it.dataset.act==='purpose'){openPurpose(path);return}
@@ -1049,6 +1108,38 @@ function showCtxMenu(e,path){
     };
   });
 }
+// ---------- 文件夹右键：一键启动本组全部 / 重命名 ----------
+function showFolderCtxMenu(e,gid){
+  e.preventDefault();e.stopPropagation();
+  const m=$('#ctxmenu'), g=groups.groups.find(x=>x.id===gid);
+  if(!g)return;
+  const apps=g.apps.map(appByPath).filter(shownApp);
+  let html=`<div class="ctx-t">${esc(cleanName(g.name))} · ${apps.length} 个应用</div>`;
+  html+=`<div class="ctx-i" data-fact="launchall">🚀 一键启动本组（${apps.length} 个）</div>`;
+  html+=`<div class="ctx-sep"></div><div class="ctx-i" data-fact="rename">✏️ 重命名分组</div>`;
+  m.innerHTML=html;
+  m.classList.add('on');
+  m.style.left=Math.max(4,Math.min(e.clientX,window.innerWidth-245))+'px';
+  m.style.top=Math.max(4,Math.min(e.clientY,window.innerHeight-m.offsetHeight-16))+'px';
+  m.querySelectorAll('.ctx-i').forEach(it=>{
+    it.onclick=async ev=>{
+      ev.stopPropagation();m.classList.remove('on');
+      if(it.dataset.fact==='rename'){openModal(gid);return}
+      if(it.dataset.fact==='launchall'){
+        if(!apps.length){toast('本组暂无应用');return}
+        toast(`正在启动 ${apps.length} 个应用…`);
+        let ok=0;
+        for(const a of apps){
+          try{
+            const d=await api('/api/launch',{path:a.path});
+            if(d.ok){ok++;if(d.usage){a.usage=d.usage;a.lv=d.usage.level;updateUsageUI(a)}}
+          }catch(err){}
+        }
+        toast(`已启动 ${ok}/${apps.length} 个应用`);
+      }
+    };
+  });
+}
 // 通知原生窗口关闭（仅 Esc 最外层触发；窗口内空白点击不再关闭）
 function closePanel(){
   try{
@@ -1060,7 +1151,10 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#ctxmenu'))$('#ctxmenu').classList.remove('on');
 });
 document.addEventListener('contextmenu',e=>{
-  if(!e.target.closest('.app'))$('#ctxmenu').classList.remove('on');
+  if(!e.target.closest('.app')){
+    $('#ctxmenu').classList.remove('on');
+    e.preventDefault();   // 主页空白处禁用系统原生右键菜单（含 Reload）
+  }
 });
 
 // ---------- 编辑用途 ----------
@@ -1122,11 +1216,18 @@ function openModal(id){
       groups.hidden=groups.hidden.filter(p=>p!==pendingMovePath);
       target.apps.push(pendingMovePath);pendingMovePath=null;
     }
-    const ok=await save();$('#modal').classList.remove('on');render();if(ok)toast('已保存');
+    if(pendingMovePaths.length){
+      const paths=pendingMovePaths.slice();
+      groups.groups.forEach(x=>{x.apps=x.apps.filter(p=>!paths.includes(p))});
+      groups.hidden=groups.hidden.filter(p=>!paths.includes(p));
+      paths.forEach(p=>{if(!target.apps.includes(p))target.apps.push(p)});
+      pendingMovePaths=[];
+    }
+    const ok=await save();$('#modal').classList.remove('on');render();clearSelect();if(ok)toast('已保存');
   };
-  $('#mcancel').onclick=()=>{pendingMovePath=null;$('#modal').classList.remove('on')};
+  $('#mcancel').onclick=()=>{pendingMovePath=null;pendingMovePaths=[];$('#modal').classList.remove('on')};
 }
-$('#modal').onclick=e=>{if(e.target===$('#modal')){pendingMovePath=null;$('#modal').classList.remove('on')}};
+$('#modal').onclick=e=>{if(e.target===$('#modal')){pendingMovePath=null;pendingMovePaths=[];$('#modal').classList.remove('on')}};
 $('#mname').addEventListener('keydown',e=>{if(e.key==='Enter')$('#msave').click()});
 
 // ---------- 隐藏分组：连点标题 4 次解锁，进入后也会自动重新锁定 ----------
@@ -1227,10 +1328,11 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();$('#q').focus();$('#q').select();return;
   }
   if(e.key==='Escape'){
+    if(selected.size){clearSelect();return}
     if($('#ctxmenu').classList.contains('on')){$('#ctxmenu').classList.remove('on');return}
     if($('#setmodal').classList.contains('on')){closeSettings(false);return}
     if($('#modal').classList.contains('on')||$('#pmodal').classList.contains('on')){
-      $('#modal').classList.remove('on');$('#pmodal').classList.remove('on');pendingMovePath=null;return;
+      $('#modal').classList.remove('on');$('#pmodal').classList.remove('on');pendingMovePath=null;pendingMovePaths=[];return;
     }
     if($('#q').value){$('#q').value='';render();return}
     if(cur){
@@ -1252,6 +1354,34 @@ document.addEventListener('keydown',e=>{
     if(el){e.preventDefault();el.click()}
   }
 });
+// ---------- 批量操作栏 ----------
+$('#bulkClear').onclick=()=>{clearSelect()};
+$('#bulkLaunch').onclick=async()=>{
+  const paths=[...selected];if(!paths.length)return;
+  toast(`正在启动 ${paths.length} 个应用…`);
+  let ok=0;
+  for(const p of paths){
+    try{const d=await api('/api/launch',{path:p});if(d.ok){ok++;const a=appByPath(p);
+      if(a&&d.usage){a.usage=d.usage;a.lv=d.usage.level;updateUsageUI(a)}}}catch(e){}
+  }
+  toast(`已启动 ${ok}/${paths.length} 个应用`);clearSelect();
+};
+$('#bulkGroup').onclick=()=>{
+  if(!selected.size)return;
+  pendingMovePaths=[...selected];
+  openModal(null); // 新建分组弹窗，保存时把所选批量加入
+};
+$('#bulkHide').onclick=async()=>{
+  if(!selected.size)return;
+  const secret=groups.groups.find(g=>g.id===SECRET_ID);
+  if(!secret){toast('隐藏分组未开启');return}
+  const paths=[...selected];
+  groups.groups.forEach(g=>{g.apps=g.apps.filter(p=>!paths.includes(p))});
+  if(settings&&settings.secretGroup===false){toast('请先在设置里开启隐藏分组');clearSelect();return}
+  paths.forEach(p=>{if(!secret.apps.includes(p))secret.apps.push(p)});
+  const ok=await save();render();clearSelect();
+  if(ok)toast(`已隐藏 ${paths.length} 个应用`);
+};
 // 原生 FSEvents 轻量刷新钩子：只更新应用数据，不重载页面（保留当前分组视图）
 window.launchpadLightRefresh=async()=>{
   if(!appReady)return;

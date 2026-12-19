@@ -241,7 +241,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
     var watcher: AppFolderWatcher!
 
     private var lastHot: TimeInterval = 0
-    private var hotMonitor: Any?
+    private var hotMonitor: Any?          // 其他 App 前台时的鼠标移动
+    private var hotLocalMonitor: Any?     // 本 App 前台时的鼠标移动（面板显示后仍需响应热区）
     private var hotInside = false
     private var hotFlags: NSEvent.ModifierFlags = .shift
     private var hotCorner = "top-left"
@@ -305,6 +306,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
             NSEvent.removeMonitor(monitor)
             hotMonitor = nil
         }
+        if let monitor = hotLocalMonitor {
+            NSEvent.removeMonitor(monitor)
+            hotLocalMonitor = nil
+        }
         if let ref = hotKeyRef {
             UnregisterEventHotKey(ref)
             hotKeyRef = nil
@@ -318,8 +323,23 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
 
     @objc func showPanel() {
         guard let window = window else { return }
+        repositionToMouseScreen(window)
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// 多屏：把面板居中到鼠标所在屏幕（找不到则用当前屏）
+    private func repositionToMouseScreen(_ window: NSWindow) {
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) })
+            ?? window.screen ?? NSScreen.main
+        guard let s = screen else { return }
+        let vf = s.visibleFrame
+        let f = window.frame
+        let w = min(f.width, vf.width * 0.94)
+        let h = min(f.height, vf.height * 0.94)
+        let origin = NSPoint(x: vf.midX - w / 2, y: vf.midY - h / 2)
+        window.setFrame(NSRect(origin: origin, size: NSSize(width: w, height: h)), display: false)
     }
 
     @objc func hidePanel() {
@@ -517,26 +537,37 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
             NSEvent.removeMonitor(monitor)
             hotMonitor = nil
         }
+        if let monitor = hotLocalMonitor {
+            NSEvent.removeMonitor(monitor)
+            hotLocalMonitor = nil
+        }
         hotEnabled = settings["hotkeyEnabled"] as? Bool ?? true
         let modifier = (settings["hotkeyModifiers"] as? [String])?.first ?? "shift"
         hotFlags = hotModifier(modifier)
         hotCorner = settings["hotkeyCorner"] as? String ?? "top-left"
         guard hotEnabled else { return }
 
-        let size: CGFloat = 12
+        // 全局 monitor：本 App 不在前台时的鼠标移动
         hotMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) {
             [weak self] _ in
-            guard let self = self, self.hotEnabled else { return }
-            let location = NSEvent.mouseLocation
-            guard let screen = NSScreen.screens.first(where: {
-                NSMouseInRect(location, $0.frame, false)
-            }) else {
-                self.hotInside = false
-                return
-            }
-            let frame = screen.frame
-            let inCorner: Bool
-            switch self.hotCorner {
+            self?.handleHotCorner(at: NSEvent.mouseLocation, flags: NSEvent.modifierFlags)
+        }
+        // 本地 monitor：面板已显示（本 App 前台）时仍响应热区，实现「再次进入热区即隐藏」
+        hotLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) {
+            [weak self] event in
+            self?.handleHotCorner(at: NSEvent.mouseLocation, flags: event.modifierFlags)
+            return event
+        }
+    }
+
+    /// 热区命中处理：进入角落时 toggle（第一次显示、离开后再次进入隐藏）。
+    private func handleHotCorner(at location: NSPoint, flags: NSEvent.ModifierFlags) {
+        guard hotEnabled else { return }
+        let size: CGFloat = 12
+        let screen = NSScreen.screens.first(where: { NSMouseInRect(location, $0.frame, false) })
+        let inCorner: Bool
+        if let frame = screen?.frame {
+            switch hotCorner {
             case "top-right":
                 inCorner = location.x >= frame.maxX - size && location.y >= frame.maxY - size
             case "bottom-left":
@@ -546,19 +577,19 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
             default:
                 inCorner = location.x <= frame.minX + size && location.y >= frame.maxY - size
             }
+        } else {
+            inCorner = false
+        }
 
-            if inCorner {
-                guard !self.hotInside,
-                      !self.hotFlags.isEmpty,
-                      NSEvent.modifierFlags.contains(self.hotFlags) else { return }
-                let now = ProcessInfo.processInfo.systemUptime
-                guard now - self.lastHot > 0.8 else { return }
-                self.hotInside = true
-                self.lastHot = now
-                DispatchQueue.main.async { self.showPanel() }
-            } else {
-                self.hotInside = false
-            }
+        if inCorner {
+            guard !hotInside, !hotFlags.isEmpty, flags.contains(hotFlags) else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            guard now - lastHot > 0.8 else { return }
+            hotInside = true
+            lastHot = now
+            DispatchQueue.main.async { self.togglePanel() }
+        } else {
+            hotInside = false
         }
     }
 
