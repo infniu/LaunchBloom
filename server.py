@@ -83,6 +83,7 @@ DEFAULT_SETTINGS = {
     'searchPlaceholder': '搜应用名 / 用途 / 标签…',
     'btnIconsOnly': False,
     'enrichDescriptions': True,   # 完整刷新时是否联网补描述
+    'splashEnabled': True,        # 启动时是否播放火箭升空动画
     'showSystemApps': False,      # 是否显示 /System/Applications 系统自带应用
     'showVersion': False,         # 是否在应用卡片上显示版本号
 }
@@ -373,8 +374,9 @@ def _valid_settings(data):
         'theme': {'auto', 'light', 'dark'},
         'hotkeyCorner': {'top-left', 'top-right', 'bottom-left', 'bottom-right'},
     }
-    bools = {'hotkeyEnabled', 'globalHotkeyEnabled', 'autoRescan', 'marquee',
-             'frequencyColor', 'secretGroup', 'btnIconsOnly', 'enrichDescriptions'}
+    # 布尔开关从默认值自动推导，避免新增设置项（如 showSystemApps /
+    # showVersion / splashEnabled）漏加白名单而被保存接口悄悄丢弃。
+    bools = {key for key, value in DEFAULT_SETTINGS.items() if isinstance(value, bool)}
     for key, value in data.items():
         if key not in DEFAULT_SETTINGS:
             continue

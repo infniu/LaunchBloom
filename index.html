@@ -182,6 +182,14 @@ header,.wrap{zoom:var(--uizoom,1)}
 .emojirow span{font-size:22px;width:37px;height:37px;line-height:37px;text-align:center;border-radius:10px;cursor:pointer;background:var(--bg);border:1px solid transparent}
 .emojirow span.sel{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,transparent)}
 .mact{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+/* 批量「移动到分组」选择器 */
+.mvgrouplist{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px;max-height:260px;overflow-y:auto}
+.mvitem{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:11px;cursor:pointer;
+  background:var(--bg);border:1px solid var(--bd);transition:border-color .14s,background .14s}
+.mvitem:hover{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,var(--bg))}
+.mvitem .mvi{font-size:19px;line-height:1}
+.mvitem .mvn{flex:1;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mvitem .mvc{font-size:11px;color:var(--mu)}
 .ctxmenu{position:fixed;display:none;z-index:80;min-width:228px;max-height:82vh;overflow:auto;
   background:var(--panel2);border:1px solid var(--bd2);border-radius:14px;padding:6px;box-shadow:var(--shadow);
   backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px)}
@@ -266,7 +274,7 @@ input[type=number]{width:70px;border:1px solid var(--bd);border-radius:7px;backg
 <div class="toast" id="toast"></div>
 <div id="bulkbar"><span class="bcnt" id="bulkcnt">已选 0 个</span>
   <button class="btn pri" id="bulkLaunch">启动</button>
-  <button class="btn" id="bulkGroup">加入分组</button>
+  <button class="btn" id="bulkGroup">移动到分组</button>
   <button class="btn" id="bulkHide">隐藏</button>
   <button class="btn" id="bulkClear">取消</button>
 </div>
@@ -277,6 +285,13 @@ input[type=number]{width:70px;border:1px solid var(--bd);border-radius:7px;backg
 <label>分组名称</label><input id="mname" placeholder="例如：每天必开">
 <label>选个图标</label><div class="emojirow" id="memoji"></div>
 <div class="mact"><button class="btn" id="mcancel">取消</button><button class="btn pri" id="msave">保存</button></div>
+</div></div>
+
+<div class="modal" id="movemodal"><div class="mbox">
+<h3>移动到分组</h3>
+<div class="sub">已选 <b id="mvcount">0</b> 个应用 · 选择已有分组，应用会从原分组移出</div>
+<div class="mvgrouplist" id="mvgrouplist"></div>
+<div class="mact"><button class="btn" id="mvcancel">取消</button><button class="btn pri" id="mvnew">＋ 新建分组</button></div>
 </div></div>
 
 <div class="modal" id="pmodal"><div class="mbox">
@@ -802,6 +817,7 @@ function render(){
   $('#lvkey').style.display=(cur||q||!showFreq)?'none':'flex';
   $('#view').innerHTML=q?renderSearch(q):(cur?renderFolder():renderFolders());
   bind();
+  updateAppCount(); // 任何视图切换都同步顶部徽章，避免刷新后计数与列表不一致
 }
 function sortedApps(apps){
   if(sortMode==='freq')return [...apps].sort((x,y)=>((y.usage||{}).score||0)-((x.usage||{}).score||0));
@@ -1298,9 +1314,11 @@ $('#rescan').onclick=async()=>{
   try{
     const r=await api('/api/rescan',{});
     if(!r.ok)throw new Error(r.error||'扫描失败');
-    meta=await api('/api/apps');
-    updateAppCount();
-    toast(`扫描完成：${r.count} 个应用`);render();
+    const [m,s]=await Promise.all([api('/api/apps'),api('/api/settings')]);
+    meta=m;
+    if(s)settings=s;   // 同步最新开关（含 showSystemApps），避免刷新后视图与设置不一致
+    render();
+    toast(`扫描完成：${r.count} 个应用`);
   }catch(e){toast('扫描失败：'+(e.message||''))}
   finally{rescanning=false;btn.disabled=!appReady}
 };
@@ -1331,6 +1349,7 @@ document.addEventListener('keydown',e=>{
     if(selected.size){clearSelect();return}
     if($('#ctxmenu').classList.contains('on')){$('#ctxmenu').classList.remove('on');return}
     if($('#setmodal').classList.contains('on')){closeSettings(false);return}
+    if($('#movemodal').classList.contains('on')){$('#movemodal').classList.remove('on');return}
     if($('#modal').classList.contains('on')||$('#pmodal').classList.contains('on')){
       $('#modal').classList.remove('on');$('#pmodal').classList.remove('on');pendingMovePath=null;pendingMovePaths=[];return;
     }
@@ -1366,11 +1385,41 @@ $('#bulkLaunch').onclick=async()=>{
   }
   toast(`已启动 ${ok}/${paths.length} 个应用`);clearSelect();
 };
-$('#bulkGroup').onclick=()=>{
+// 多选 →「移动到分组」：先选已有分组，也保留新建入口
+function openMoveModal(){
   if(!selected.size)return;
+  $('#mvcount').textContent=selected.size;
+  const secretOn=!settings||settings.secretGroup!==false;
+  const list=groups.groups.filter(g=>g.id!==SECRET_ID||secretOn);
+  $('#mvgrouplist').innerHTML=list.length
+    ?list.map(g=>`<div class="mvitem" data-gid="${esc(g.id)}"><span class="mvi">${esc(g.icon||'📁')}</span><span class="mvn">${esc(cleanName(g.name))}</span><span class="mvc">${g.apps.length} 个</span></div>`).join('')
+    :'<div class="sub">还没有分组，点「新建分组」创建一个。</div>';
+  $('#movemodal').classList.add('on');
+}
+async function moveSelectedTo(gid){
+  const target=groups.groups.find(g=>g.id===gid);
+  if(!target)return;
+  const paths=[...selected];
+  groups.groups.forEach(g=>{g.apps=g.apps.filter(p=>!paths.includes(p))});
+  groups.hidden=groups.hidden.filter(p=>!paths.includes(p));
+  paths.forEach(p=>{if(!target.apps.includes(p))target.apps.push(p)});
+  const ok=await save();
+  $('#movemodal').classList.remove('on');
+  render();clearSelect();
+  if(ok)toast(`已移动 ${paths.length} 个应用到「${cleanName(target.name)}」`);
+}
+$('#mvgrouplist').onclick=e=>{
+  const item=e.target.closest('.mvitem');
+  if(item)moveSelectedTo(item.dataset.gid);
+};
+$('#mvcancel').onclick=()=>{$('#movemodal').classList.remove('on')};
+$('#movemodal').onclick=e=>{if(e.target===$('#movemodal'))$('#movemodal').classList.remove('on')};
+$('#mvnew').onclick=()=>{
+  $('#movemodal').classList.remove('on');
   pendingMovePaths=[...selected];
   openModal(null); // 新建分组弹窗，保存时把所选批量加入
 };
+$('#bulkGroup').onclick=()=>{if(selected.size)openMoveModal()};
 $('#bulkHide').onclick=async()=>{
   if(!selected.size)return;
   const secret=groups.groups.find(g=>g.id===SECRET_ID);
