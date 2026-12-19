@@ -8,6 +8,9 @@
 
 <p align="center"><img src="assets/screenshot-main.png" width="720" alt="LaunchBloom 主界面"></p>
 
+<p align="center"><video src="assets/demo.mp4" width="720" controls playsinline></video></p>
+<p align="center"><sub>25 秒演示：分组浏览 → 按用途搜索 → 多选批量移动到分组 → 系统应用中文名 → 功能设置（<a href="assets/demo.mp4">下载视频</a>）</sub></p>
+
 <p align="center">
   <a href="#核心卖点">核心卖点</a> ·
   <a href="#安装">安装</a> ·
