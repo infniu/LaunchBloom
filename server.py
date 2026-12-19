@@ -352,6 +352,31 @@ def save_groups(data):
     return clean
 
 
+def auto_group_new_apps():
+    """重扫后把尚未分组的系统自带应用按分类塞进对应的分类分组。
+
+    只处理 system=true 且既不在任何分组、也不在隐藏列表里的应用；
+    用户手动分过组的应用一律不碰。返回本次加入的应用名。"""
+    groups = load_groups()
+    by_cat = {g['id'][len('g_cat_'):]: g for g in groups['groups']
+              if g['id'].startswith('g_cat_')}
+    taken = {p for g in groups['groups'] for p in g['apps']}
+    taken.update(groups['hidden'])
+    added = []
+    for a in load_apps()['apps']:
+        if not a.get('system') or a['path'] in taken:
+            continue
+        target = by_cat.get(a.get('cat') or 'other')
+        if not target:
+            continue
+        target['apps'].append(a['path'])
+        taken.add(a['path'])
+        added.append(a.get('name') or a.get('display') or '')
+    if added:
+        save_groups(groups)
+    return added
+
+
 # ---------- 设置 ----------
 
 def load_settings():
@@ -993,7 +1018,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 # 完整刷新（手动按钮）才补描述；轻量刷新（FSEvents）纯本地
                 reload_apps(enrich=(p == '/api/rescan' and load_settings().get('enrichDescriptions', True)))
-                self.send_json({'ok': True, 'count': merged_apps()['count']})
+                auto = auto_group_new_apps()
+                self.send_json({'ok': True, 'count': merged_apps()['count'],
+                                'autoGrouped': len(auto), 'autoNames': auto[:8]})
             except Exception as e:
                 self.send_json({'ok': False, 'error': str(e)}, 500)
         else:

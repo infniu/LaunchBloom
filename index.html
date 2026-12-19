@@ -1318,7 +1318,7 @@ $('#rescan').onclick=async()=>{
     meta=m;
     if(s)settings=s;   // 同步最新开关（含 showSystemApps），避免刷新后视图与设置不一致
     render();
-    toast(`扫描完成：${r.count} 个应用`);
+    toast(`扫描完成：${r.count} 个应用`+(r.autoGrouped?`，已自动归类 ${r.autoGrouped} 个系统应用`:''));
   }catch(e){toast('扫描失败：'+(e.message||''))}
   finally{rescanning=false;btn.disabled=!appReady}
 };
