@@ -155,6 +155,10 @@ body.sorting-mode .folder{opacity:.92}
 .app.sel{border-color:var(--ac)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 45%,transparent)!important}
 .app.sel::before{content:'✓';position:absolute;top:7px;right:7px;width:19px;height:19px;line-height:18px;
   text-align:center;border-radius:50%;background:var(--ac);color:#fff;font-size:12px;font-weight:700;z-index:3}
+/* 多选：Cmd/Ctrl/Shift+点击时禁止卡片文字被选中（WKWebView 需 -webkit- 前缀） */
+.app,.app *,.folder,.folder *,.crumb,.title,.segwrap,#lvkey,header,header *{
+  user-select:none;-webkit-user-select:none}
+input,textarea,.mbox,.mbox *{user-select:text;-webkit-user-select:text}
 #bulkbar{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);z-index:95;display:none;
   align-items:center;gap:8px;padding:8px 12px;border-radius:16px;background:var(--panel2);
   border:1px solid var(--bd2);box-shadow:var(--shadow);backdrop-filter:blur(16px);font-size:12px}
@@ -454,6 +458,12 @@ document.addEventListener('mouseover',e=>{
 },true);
 document.addEventListener('mousedown',hideTip,true);
 document.addEventListener('scroll',hideTip,true);
+// 兜底：即使 CSS 未生效，也不让多选操作把卡片/顶栏文字拖成蓝色选中态
+document.addEventListener('selectstart',e=>{
+  const t=e.target;
+  if(t&&t.tagName&&/^(INPUT|TEXTAREA)$/.test(t.tagName))return;
+  if(t&&t.closest&&t.closest('.app,.folder,.crumb,.title,.segwrap,#lvkey,header'))e.preventDefault();
+});
 
 // ---------- 走马灯：卡片上半区悬停滚动，移到图标排停止 ----------
 let mqCard=null;
@@ -476,6 +486,7 @@ function visibleApps(){return systemAppsOn()?meta.apps:meta.apps.filter(a=>!a.sy
 const selected=new Set();
 function toggleSelect(path){
   if(selected.has(path))selected.delete(path);else selected.add(path);
+  try{window.getSelection().removeAllRanges()}catch(_){} // 清掉已产生的蓝色选中态
   syncBulkBar();
 }
 function clearSelect(){selected.clear();syncBulkBar()}
@@ -1005,6 +1016,7 @@ function bind(){
       };
     }
     el.oncontextmenu=e=>{e.preventDefault();showCtxMenu(e,el.dataset.path)};
+    el.onmousedown=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)e.preventDefault()};
     el.onclick=e=>{
       if(e.target.closest('[data-remove]')){
         const g=groups.groups.find(x=>x.id===cur);
