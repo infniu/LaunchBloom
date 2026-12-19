@@ -1103,7 +1103,7 @@ function showCtxMenu(e,path){
       if(it.dataset.act==='adddock'){
         try{
           const d=await api('/api/adddock',{path});
-          toast(d.ok?'已固定到 Dock':'固定失败：'+(d.error||''));
+          toast(!d.ok?('固定失败：'+(d.error||'')):(d.already?'这个 App 已经在 Dock 里了':'已固定到 Dock'));
         }catch(err){toast('固定失败：'+(err.message||''))}
         return;
       }

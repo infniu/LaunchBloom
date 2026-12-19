@@ -25,7 +25,7 @@ import sys
 import threading
 import time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, unquote
+from urllib.parse import urlparse, unquote, quote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # 用户数据目录：发布版由 App 传入 ~/Library/Application Support/LaunchBloom，
@@ -950,26 +950,44 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({'ok': False, 'error': str(e)}, 500)
 
         elif p == '/api/adddock':
-            # 把 App 固定到 Dock：defaults 追加 file-tile 后重启 Dock（不装第三方工具）
+            # 把 App 固定到 Dock：defaults 追加完整 file-tile 后重启 Dock（不装第三方工具）
             target = data.get('path', '')
-            if app_by_path(target) is None:
+            a = app_by_path(target)
+            if a is None:
                 self.send_json({'ok': False, 'error': 'not in whitelist'}, 403)
                 return
             try:
-                label = os.path.splitext(os.path.basename(target))[0]
+                # 已经固定过就别重复添加
+                cur = subprocess.run(['defaults', 'export', 'com.apple.dock', '-'],
+                                     capture_output=True, timeout=10)
+                if cur.returncode == 0:
+                    try:
+                        dock = plistlib.loads(cur.stdout)
+                        for t in dock.get('persistent-apps', []):
+                            u = (((t.get('tile-data') or {}).get('file-data') or {})
+                                 .get('_CFURLString') or '')
+                            if unquote(u).rstrip('/') == target.rstrip('/'):
+                                self.send_json({'ok': True, 'already': True})
+                                return
+                    except Exception:
+                        pass
+                label = a.get('name') or os.path.splitext(os.path.basename(target))[0]
+                bid = a.get('bid', '') or ''
                 tile = {
                     'tile-type': 'file-tile',
+                    'GUID': int.from_bytes(os.urandom(4), 'big'),
                     'tile-data': {
                         'file-data': {
-                            '_CFURLString': 'file://' + target + '/',
+                            '_CFURLString': 'file://' + quote(target, safe='/') + '/',
                             '_CFURLStringType': 15,
                         },
                         'file-label': label,
+                        'bundle-identifier': bid,
                     },
                 }
-                # defaults -array-add 只接受单个 plist 值片段（dict 的 XML），
-                # 用 plistlib 生成后剥掉 xml/plist 包装，避免覆盖用户现有 Dock 项。
-                xml = plistlib.dumps(tile['tile-data']).decode('utf-8')
+                # -array-add 只接受单个 plist 值片段：完整 tile 的 <dict> 内容，
+                # 不能只塞 tile-data，否则 Dock 会忽略这条畸形记录。
+                xml = plistlib.dumps(tile).decode('utf-8')
                 frag = xml.split('<dict>', 1)[1].rsplit('</dict>', 1)[0]
                 frag = '<dict>' + frag + '</dict>'
                 r1 = subprocess.run(['defaults', 'write', 'com.apple.dock',
@@ -980,7 +998,7 @@ class Handler(BaseHTTPRequestHandler):
                                        or '写入 Dock 失败')
                 subprocess.Popen(['killall', 'Dock'],
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                self.send_json({'ok': True})
+                self.send_json({'ok': True, 'already': False})
             except Exception as e:
                 self.send_json({'ok': False, 'error': str(e)}, 500)
 
