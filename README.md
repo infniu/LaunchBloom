@@ -8,8 +8,11 @@
 
 <p align="center"><img src="assets/screenshot-main.png" width="720" alt="LaunchBloom 主界面"></p>
 
-<p align="center"><video src="assets/demo.mp4" width="720" controls playsinline></video></p>
-<p align="center"><sub>25 秒演示：分组浏览 → 按用途搜索 → 多选批量移动到分组 → 系统应用中文名 → 功能设置（<a href="assets/demo.mp4">下载视频</a>）</sub></p>
+下面是 29 秒操作演示：分组总览 → 分组内浏览 → 右键菜单 → 按用途搜索 → Cmd 多选批量移动到分组 → 系统应用中文名 → 功能设置。
+
+https://github.com/user-attachments/assets/ef419856-5c04-42a5-831f-00d6ddf79425
+
+<p align="center"><sub>如播放器未加载，可 <a href="assets/demo.mp4">下载 MP4</a>（仓库副本）。</sub></p>
 
 <p align="center">
   <a href="#核心卖点">核心卖点</a> ·
